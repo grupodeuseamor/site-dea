@@ -1,6 +1,6 @@
 "use client";
 
-import { Check } from "lucide-react";
+import { Check, ChevronLeft, ChevronRight } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { useId, useState } from "react";
@@ -19,7 +19,7 @@ interface ProductDetailsProps {
  * Página de Detalhes alinhada ao contrato da API:
  * - Oculta o seletor quando há apenas `UNICO`.
  * - Limita a quantidade ao `stockQuantity` do tamanho selecionado.
- * - Alterna entre múltiplas imagens quando `images.length > 1`.
+ * - Alterna entre múltiplas imagens por setas na imagem principal ou miniaturas.
  */
 export function ProductDetails({ product }: ProductDetailsProps) {
   const { addItem } = useCart();
@@ -41,6 +41,7 @@ export function ProductDetails({ product }: ProductDetailsProps) {
   const [added, setAdded] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  const imageCount = product.images.length;
   const selectedSize = product.sizes.find((size) => size.id === selectedSizeId);
   const activeImage = product.images[activeImageIndex] ?? product.images[0];
   const coverImage = product.images[0];
@@ -48,6 +49,14 @@ export function ProductDetails({ product }: ProductDetailsProps) {
   const maxStock = selectedSize
     ? Math.max(1, Math.min(MAX_QUANTITY, selectedSize.stockQuantity))
     : MAX_QUANTITY;
+
+  function showPreviousImage() {
+    setActiveImageIndex((current) => (current - 1 + imageCount) % imageCount);
+  }
+
+  function showNextImage() {
+    setActiveImageIndex((current) => (current + 1) % imageCount);
+  }
 
   function handleSelectSize(sizeId: string, stockQuantity: number) {
     setSelectedSizeId(sizeId);
@@ -101,9 +110,29 @@ export function ProductDetails({ product }: ProductDetailsProps) {
               className="object-cover"
             />
           )}
+          {imageCount > 1 && (
+            <>
+              <button
+                type="button"
+                onClick={showPreviousImage}
+                aria-label="Imagem anterior"
+                className="absolute top-1/2 left-2 inline-flex size-11 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full text-dea-blue outline-none hover:text-dea-blue/75 focus-visible:ring-3 focus-visible:ring-dea-blue/50"
+              >
+                <ChevronLeft aria-hidden="true" className="size-7" />
+              </button>
+              <button
+                type="button"
+                onClick={showNextImage}
+                aria-label="Próxima imagem"
+                className="absolute top-1/2 right-2 inline-flex size-11 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full text-dea-blue outline-none hover:text-dea-blue/75 focus-visible:ring-3 focus-visible:ring-dea-blue/50"
+              >
+                <ChevronRight aria-hidden="true" className="size-7" />
+              </button>
+            </>
+          )}
         </div>
 
-        {product.images.length > 1 && (
+        {imageCount > 1 && (
           <fieldset className="flex flex-wrap gap-2">
             <legend className="sr-only">Fotos do produto</legend>
             {product.images.map((image, index) => {

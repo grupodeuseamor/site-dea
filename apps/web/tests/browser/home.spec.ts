@@ -108,8 +108,26 @@ test.describe("detalhes do produto e carrinho alinhados ao backend", () => {
     await page.goto("/produtos/camiseta-sagrado-coracao");
     await expect(page.getByRole("radio", { name: /G \(esgotado\)/ })).toBeDisabled();
 
-    await page.getByRole("button", { name: "Ver foto 2 de 2" }).click();
+    await page.getByRole("button", { name: "Próxima imagem" }).click();
     await expect(page.getByRole("button", { name: "Ver foto 2 de 2" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+
+    await page.getByRole("button", { name: "Próxima imagem" }).click();
+    await expect(page.getByRole("button", { name: "Ver foto 1 de 2" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+
+    await page.getByRole("button", { name: "Imagem anterior" }).click();
+    await expect(page.getByRole("button", { name: "Ver foto 2 de 2" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+
+    await page.getByRole("button", { name: "Ver foto 1 de 2" }).click();
+    await expect(page.getByRole("button", { name: "Ver foto 1 de 2" })).toHaveAttribute(
       "aria-pressed",
       "true",
     );
