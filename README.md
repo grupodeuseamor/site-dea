@@ -57,15 +57,15 @@ npm run build
 - **Swagger (OpenAPI):** [http://localhost:3001/docs](http://localhost:3001/docs) (JSON em `/docs-json`)
 - **Métricas Prometheus:** [http://localhost:3001/metrics](http://localhost:3001/metrics) (quando `ENABLE_METRICS_ENDPOINT=true` e iniciado com `start`/`dev:otel`)
 
-### Observabilidade local opcional (Grafana LGTM)
+### Infraestrutura local (PostgreSQL + Observabilidade Grafana LGTM)
 
-Para inspecionar **logs (Loki), metrics (Prometheus) e traces (Tempo)** correlacionados em um único container:
+Para subir o **PostgreSQL** e a stack de **observabilidade** (Loki, Prometheus e Tempo via Grafana):
 
 ```bash
-docker compose -f docker-compose.observability.yml up -d
+docker compose up -d
 ```
 
-Depois descomente `OTEL_EXPORTER_OTLP_ENDPOINT=http://localhost:4318` em `apps/api/.env` (e opcionalmente em `apps/web/.env`), suba os apps e acesse o Grafana em [http://localhost:3002](http://localhost:3002). Sem essa variável, os apps rodam normalmente sem precisar de Docker.
+Configure `DATABASE_URL` e descomente `OTEL_EXPORTER_OTLP_ENDPOINT=http://localhost:4318` em `apps/api/.env`, suba a API e acesse o Grafana em [http://localhost:3002](http://localhost:3002).
 
 ### Variáveis de ambiente
 

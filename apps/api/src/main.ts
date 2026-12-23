@@ -33,7 +33,7 @@ async function bootstrap(): Promise<void> {
   });
 
   app.setGlobalPrefix("api", {
-    exclude: ["health/(.*)", "metrics"],
+    exclude: ["health/{*path}", "metrics"],
   });
 
   app.enableVersioning({

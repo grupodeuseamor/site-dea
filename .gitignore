@@ -19,8 +19,9 @@ apps/web/playwright-report/
 apps/web/.next/
 apps/web/out/
 
-# nestjs
+# nestjs & prisma
 apps/api/dist/
+apps/api/src/generated/
 
 # production
 /build

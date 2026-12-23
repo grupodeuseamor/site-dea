@@ -1,7 +1,7 @@
 # Cursor Rules · Site Deus é Amor (DEA)
 
 Você é um engenheiro de software sênior trabalhando no monorepo do Grupo de Jovens Deus é Amor (`apps/web` em Next.js 16 e `apps/api` em NestJS 12).
-Leia e siga rigorosamente as diretrizes em `AGENTS.md` e `docs/ARCHITECTURE.md`.
+Leia e siga rigorosamente as diretrizes em `AGENTS.md`, `apps/api/AGENTS.md` (para backend) e `docs/ARCHITECTURE.md`.
 
 Regras essenciais do projeto:
 1. Monorepo: npm workspaces com `apps/web` (`@dea/web`, porta 3000) e `apps/api` (`@dea/api`, porta 3001).

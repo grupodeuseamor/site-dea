@@ -1,0 +1,114 @@
+generator client {
+  provider            = "prisma-client"
+  output              = "../src/generated/prisma"
+  importFileExtension = "js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum ProductSizeType {
+  PP
+  P
+  M
+  G
+  GG
+  UNICO
+
+  @@map("product_size_type")
+}
+
+model Product {
+  id           String    @id @default(uuid(7)) @db.Uuid
+  name         String
+  slug         String
+  description  String    @db.Text
+  priceCents   Int       @map("price_cents")
+  active       Boolean   @default(true)
+  internalNote String?   @map("internal_note") @db.Text
+  createdAt    DateTime  @default(now()) @map("created_at")
+  updatedAt    DateTime  @updatedAt @map("updated_at")
+  deletedAt    DateTime? @map("deleted_at")
+
+  sizes         ProductSize[]
+  images        ProductImage[]
+  tags          ProductTag[]
+  storeSettings StoreSettings[]
+
+  @@index([active, deletedAt, name])
+  @@map("products")
+}
+
+model ProductSize {
+  id            String          @id @default(uuid(7)) @db.Uuid
+  productId     String          @map("product_id") @db.Uuid
+  size          ProductSizeType
+  stockQuantity Int             @default(0) @map("stock_quantity")
+  active        Boolean         @default(true)
+  createdAt     DateTime        @default(now()) @map("created_at")
+  updatedAt     DateTime        @updatedAt @map("updated_at")
+  deletedAt     DateTime?       @map("deleted_at")
+
+  product Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@unique([productId, size])
+  @@index([productId, active, deletedAt])
+  @@map("product_sizes")
+}
+
+model ProductImage {
+  id        String   @id @default(uuid(7)) @db.Uuid
+  productId String   @map("product_id") @db.Uuid
+  url       String
+  alt       String
+  position  Int
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  product Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@unique([productId, position])
+  @@index([productId, position])
+  @@map("product_images")
+}
+
+model Tag {
+  id        String    @id @default(uuid(7)) @db.Uuid
+  name      String
+  slug      String
+  active    Boolean   @default(true)
+  createdAt DateTime  @default(now()) @map("created_at")
+  updatedAt DateTime  @updatedAt @map("updated_at")
+  deletedAt DateTime? @map("deleted_at")
+
+  products ProductTag[]
+
+  @@index([active, deletedAt, name])
+  @@map("tags")
+}
+
+model ProductTag {
+  productId String   @map("product_id") @db.Uuid
+  tagId     String   @map("tag_id") @db.Uuid
+  createdAt DateTime @default(now()) @map("created_at")
+
+  product Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+  tag     Tag     @relation(fields: [tagId], references: [id], onDelete: Cascade)
+
+  @@id([productId, tagId])
+  @@index([tagId])
+  @@map("product_tags")
+}
+
+model StoreSettings {
+  id                Int      @id @default(1)
+  featuredProductId String?  @map("featured_product_id") @db.Uuid
+  featuredImageUrl  String?  @map("featured_image_url")
+  featuredImageAlt  String?  @map("featured_image_alt")
+  updatedAt         DateTime @updatedAt @map("updated_at")
+
+  featuredProduct Product? @relation(fields: [featuredProductId], references: [id], onDelete: SetNull)
+
+  @@map("store_settings")
+}

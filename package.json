@@ -20,7 +20,10 @@
     "check": "biome check --error-on-warnings && npm run typecheck",
     "test": "npm run test --workspaces --if-present",
     "test:specs": "npm test",
-    "test:e2e": "npm run test:e2e --workspace=@dea/web"
+    "test:e2e": "npm run test:e2e --workspace=@dea/web",
+    "ci:check": "npm run lint && npm run format:check && npm run typecheck && npm test && npm run test:e2e --workspace=@dea/api && npm run build",
+    "ci:e2e-db": "npm run prisma:generate --workspace=@dea/api && npm run test:e2e:db --workspace=@dea/api",
+    "ci": "npm run ci:check && npm run ci:e2e-db"
   },
   "devDependencies": {
     "@biomejs/biome": "2.5.15",

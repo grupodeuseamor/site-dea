@@ -1,7 +1,6 @@
 import { randomUUID } from "node:crypto";
-import { Module } from "@nestjs/common";
+import { Module, StandardSchemaValidationPipe } from "@nestjs/common";
 import { ConfigModule, ConfigService } from "@nestjs/config";
-import { StandardSchemaValidationPipe } from "@nestjs/common";
 import { APP_FILTER, APP_GUARD, APP_INTERCEPTOR, APP_PIPE } from "@nestjs/core";
 import { ThrottlerGuard, ThrottlerModule } from "@nestjs/throttler";
 import { LoggerModule } from "nestjs-pino";
@@ -10,6 +9,10 @@ import { AppService } from "./app.service.js";
 import { ProblemDetailsFilter } from "./common/filters/problem-details.filter.js";
 import { type Env, validateEnv } from "./config/env.schema.js";
 import { HealthModule } from "./health/health.module.js";
+import { PrismaModule } from "./prisma/prisma.module.js";
+import { ProductsModule } from "./products/products.module.js";
+import { StoreSettingsModule } from "./store-settings/store-settings.module.js";
+import { TagsModule } from "./tags/tags.module.js";
 import { HttpMetricsInterceptor } from "./telemetry/http-metrics.interceptor.js";
 
 const SILENT_LOG_PATHS = new Set(["/health/live", "/health/ready", "/metrics"]);
@@ -75,7 +78,11 @@ const SILENT_LOG_PATHS = new Set(["/health/live", "/health/ready", "/metrics"]);
         ],
       }),
     }),
+    PrismaModule,
     HealthModule,
+    TagsModule,
+    ProductsModule,
+    StoreSettingsModule,
   ],
   controllers: [AppController],
   providers: [

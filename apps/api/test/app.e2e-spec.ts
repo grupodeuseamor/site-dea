@@ -3,12 +3,19 @@ import { type INestApplication, VersioningType } from "@nestjs/common";
 import { Test } from "@nestjs/testing";
 import helmet from "helmet";
 import request from "supertest";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { AppModule } from "../src/app.module.js";
 import { setupOpenApi } from "../src/common/openapi/setup-openapi.js";
+import { PrismaService } from "../src/prisma/prisma.service.js";
 
 describe("DEA API (e2e)", () => {
   let app: INestApplication;
+
+  const prismaMock = {
+    $connect: vi.fn().mockResolvedValue(undefined),
+    $disconnect: vi.fn().mockResolvedValue(undefined),
+    ping: vi.fn().mockResolvedValue(undefined),
+  };
 
   beforeAll(async () => {
     process.env.NODE_ENV = "test";
@@ -18,18 +25,21 @@ describe("DEA API (e2e)", () => {
 
     const moduleRef = await Test.createTestingModule({
       imports: [AppModule],
-    }).compile();
+    })
+      .overrideProvider(PrismaService)
+      .useValue(prismaMock)
+      .compile();
 
     app = moduleRef.createNestApplication();
     app.use(helmet({ contentSecurityPolicy: false }));
-    app.setGlobalPrefix("api", { exclude: ["health/(.*)", "metrics"] });
+    app.setGlobalPrefix("api", { exclude: ["health/{*path}", "metrics"] });
     app.enableVersioning({ type: VersioningType.URI, defaultVersion: "1" });
     setupOpenApi(app, { enabled: true, version: "0.1.0" });
     await app.init();
   });
 
   afterAll(async () => {
-    await app.close();
+    await app?.close();
   });
 
   it("GET /health/live retorna 200 ok", async () => {
@@ -37,9 +47,12 @@ describe("DEA API (e2e)", () => {
     expect(res.body).toMatchObject({ status: "ok" });
   });
 
-  it("GET /health/ready retorna 200 ok", async () => {
+  it("GET /health/ready retorna 200 ok com banco saudável", async () => {
     const res = await request(app.getHttpServer()).get("/health/ready").expect(200);
-    expect(res.body).toMatchObject({ status: "ok" });
+    expect(res.body).toMatchObject({
+      status: "ok",
+      details: { database: { status: "up" } },
+    });
   });
 
   it("GET /api/v1 retorna Hello World com headers de segurança e requestId", async () => {
@@ -51,6 +64,16 @@ describe("DEA API (e2e)", () => {
     expect(res.body).toEqual({ message: "Hello World" });
     expect(res.headers["x-content-type-options"]).toBe("nosniff");
     expect(res.headers["x-request-id"]).toBe("test-req-123");
+  });
+
+  it("rejeita payload inválido em POST /api/v1/admin/products (RFC 9457)", async () => {
+    const res = await request(app.getHttpServer())
+      .post("/api/v1/admin/products")
+      .send({ name: "Produto sem tamanho", description: "Desc", priceCents: 1000, sizes: [] })
+      .expect(400);
+
+    expect(res.headers["content-type"]).toContain("application/problem+json");
+    expect(res.body).toMatchObject({ status: 400 });
   });
 
   it("retorna 404 no formato RFC 9457 (Problem Details)", async () => {
@@ -65,9 +88,15 @@ describe("DEA API (e2e)", () => {
     expect(typeof res.body.requestId).toBe("string");
   });
 
-  it("GET /docs-json publica especificação OpenAPI", async () => {
+  it("GET /docs-json publica especificação OpenAPI com rotas de catálogo", async () => {
     const res = await request(app.getHttpServer()).get("/docs-json").expect(200);
     expect(res.body.info).toMatchObject({ title: "DEA API" });
+    expect(res.body.paths).toHaveProperty("/api/v1/products");
+    expect(res.body.paths).toHaveProperty("/api/v1/tags");
+    expect(res.body.paths).toHaveProperty("/api/v1/store-settings");
+    expect(res.body.paths).toHaveProperty("/api/v1/admin/products");
+    expect(res.body.paths).toHaveProperty("/api/v1/admin/tags");
+    expect(res.body.paths).toHaveProperty("/api/v1/admin/store-settings");
   });
 
   it("GET /metrics retorna 404 RFC 9457 quando desabilitado", async () => {

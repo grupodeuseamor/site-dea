@@ -6,7 +6,7 @@
     "useIgnoreFile": true
   },
   "files": {
-    "includes": ["**", "!docs", "!apps/api/dist"]
+    "includes": ["**", "!docs", "!apps/api/dist", "!apps/api/src/generated"]
   },
   "formatter": {
     "enabled": true,

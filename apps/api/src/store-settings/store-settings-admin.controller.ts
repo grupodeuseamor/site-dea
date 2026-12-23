@@ -1,0 +1,29 @@
+import { Body, Controller, Get, Put } from "@nestjs/common";
+import { ApiOkResponse, ApiOperation, ApiTags } from "@nestjs/swagger";
+import { toOpenApiSchema } from "../common/openapi/setup-openapi.js";
+import {
+  adminStoreSettingsResponseSchema,
+  type UpdateStoreSettingsInput,
+  updateStoreSettingsSchema,
+} from "./store-settings.schema.js";
+import { StoreSettingsService } from "./store-settings.service.js";
+
+@ApiTags("Admin · Store Settings")
+@Controller("admin/store-settings")
+export class StoreSettingsAdminController {
+  constructor(private readonly storeSettingsService: StoreSettingsService) {}
+
+  @Get()
+  @ApiOperation({ summary: "Obtém a configuração administrativa de destaque da loja" })
+  @ApiOkResponse({ schema: toOpenApiSchema(adminStoreSettingsResponseSchema) })
+  get() {
+    return this.storeSettingsService.getAdmin();
+  }
+
+  @Put()
+  @ApiOperation({ summary: "Define o produto destaque e a imagem opcional do banner" })
+  @ApiOkResponse({ schema: toOpenApiSchema(adminStoreSettingsResponseSchema) })
+  update(@Body({ schema: updateStoreSettingsSchema }) body: UpdateStoreSettingsInput) {
+    return this.storeSettingsService.update(body);
+  }
+}

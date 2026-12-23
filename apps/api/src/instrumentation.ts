@@ -5,6 +5,7 @@ import { OTLPTraceExporter } from "@opentelemetry/exporter-trace-otlp-http";
 import { ExpressInstrumentation } from "@opentelemetry/instrumentation-express";
 import { HttpInstrumentation } from "@opentelemetry/instrumentation-http";
 import { NestInstrumentation } from "@opentelemetry/instrumentation-nestjs-core";
+import { PgInstrumentation } from "@opentelemetry/instrumentation-pg";
 import { PinoInstrumentation } from "@opentelemetry/instrumentation-pino";
 import { RuntimeNodeInstrumentation } from "@opentelemetry/instrumentation-runtime-node";
 import { UndiciInstrumentation } from "@opentelemetry/instrumentation-undici";
@@ -90,6 +91,7 @@ if (otelEnabled || enableMetricsEndpoint) {
       }),
       new ExpressInstrumentation(),
       new NestInstrumentation(),
+      new PgInstrumentation(),
       new PinoInstrumentation(),
       new RuntimeNodeInstrumentation(),
       new UndiciInstrumentation(),
