@@ -1,5 +1,7 @@
 import { defineConfig } from "@playwright/test";
 
+const nextBin = require.resolve("next/dist/bin/next");
+
 export default defineConfig({
   testDir: "./tests/browser",
   fullyParallel: true,
@@ -8,7 +10,7 @@ export default defineConfig({
     trace: "retain-on-failure",
   },
   webServer: {
-    command: `"${process.execPath}" node_modules/next/dist/bin/next dev --hostname 127.0.0.1 --port 3100`,
+    command: `"${process.execPath}" "${nextBin}" dev --hostname 127.0.0.1 --port 3100`,
     url: "http://127.0.0.1:3100",
     reuseExistingServer: false,
     env: {

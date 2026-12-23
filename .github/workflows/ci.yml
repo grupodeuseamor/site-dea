@@ -13,7 +13,7 @@ concurrency:
 
 jobs:
   check:
-    name: Lint, formatação, tipos e build
+    name: Lint, formatação, tipos, testes e build
     runs-on: ubuntu-latest
 
     steps:
@@ -37,6 +37,12 @@ jobs:
 
       - name: Tipos (TypeScript)
         run: npm run typecheck
+
+      - name: Testes unitários
+        run: npm test
+
+      - name: Testes e2e da API
+        run: npm run test:e2e --workspace=@dea/api
 
       - name: Build
         run: npm run build

@@ -1,7 +1,7 @@
 # See https://help.github.com/articles/ignoring-files/ for more about ignoring files.
 
 # dependencies
-/node_modules
+**/node_modules/
 /.pnp
 .pnp.*
 .yarn/*
@@ -11,13 +11,16 @@
 !.yarn/versions
 
 # testing
-/coverage
-/test-results/
-/playwright-report/
+**/coverage/
+apps/web/test-results/
+apps/web/playwright-report/
 
 # next.js
-/.next/
-/out/
+apps/web/.next/
+apps/web/out/
+
+# nestjs
+apps/api/dist/
 
 # production
 /build
@@ -35,10 +38,11 @@ yarn-error.log*
 # env files (can opt-in for committing if needed)
 .env*
 !.env.example
+!apps/**/.env.example
 
 # vercel
 .vercel
 
 # typescript
-*.tsbuildinfo
-next-env.d.ts
+**/*.tsbuildinfo
+**/next-env.d.ts

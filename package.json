@@ -1,40 +1,30 @@
 {
-  "name": "meu-site",
+  "name": "site-dea",
   "version": "0.1.0",
   "private": true,
+  "workspaces": [
+    "apps/*"
+  ],
   "scripts": {
-    "test": "node --test tests/*.test.mjs",
-    "test:e2e": "playwright test",
-    "dev": "next dev",
-    "build": "next build",
-    "start": "next start",
+    "dev": "concurrently -n web,api \"npm run dev:web\" \"npm run dev:api\"",
+    "dev:web": "npm run dev --workspace=@dea/web",
+    "dev:api": "npm run dev --workspace=@dea/api",
+    "build": "npm run build --workspaces --if-present",
+    "build:web": "npm run build --workspace=@dea/web",
+    "build:api": "npm run build --workspace=@dea/api",
+    "typecheck": "npm run typecheck --workspaces --if-present",
     "lint": "biome lint --error-on-warnings",
     "lint:fix": "biome check --write",
     "format": "biome format --write",
     "format:check": "biome format",
-    "typecheck": "tsc --noEmit",
     "check": "biome check --error-on-warnings && npm run typecheck",
-    "test:specs": "npm test"
-  },
-  "dependencies": {
-    "class-variance-authority": "^0.7.1",
-    "cn": "^0.5.1",
-    "lucide-react": "^1.66.0",
-    "next": "16.4.3",
-    "radix-ui": "^1.8.1",
-    "react": "19.3.0",
-    "react-dom": "19.3.0",
-    "tw-animate-css": "^1.4.0"
+    "test": "npm run test --workspaces --if-present",
+    "test:specs": "npm test",
+    "test:e2e": "npm run test:e2e --workspace=@dea/web"
   },
   "devDependencies": {
     "@biomejs/biome": "2.5.15",
-    "@playwright/test": "^1.65.0",
-    "@tailwindcss/turbopack": "^4",
-    "@types/node": "^24.19.2",
-    "@types/react": "^19",
-    "@types/react-dom": "^19",
-    "shadcn": "^4.23.0",
-    "tailwindcss": "^4",
+    "concurrently": "^10.1.0",
     "typescript": "^5"
   },
   "engines": {

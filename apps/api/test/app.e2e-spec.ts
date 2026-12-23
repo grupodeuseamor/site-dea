@@ -1,0 +1,77 @@
+import "reflect-metadata";
+import { type INestApplication, VersioningType } from "@nestjs/common";
+import { Test } from "@nestjs/testing";
+import helmet from "helmet";
+import request from "supertest";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { AppModule } from "../src/app.module.js";
+import { setupOpenApi } from "../src/common/openapi/setup-openapi.js";
+
+describe("DEA API (e2e)", () => {
+  let app: INestApplication;
+
+  beforeAll(async () => {
+    process.env.NODE_ENV = "test";
+    process.env.ENABLE_DOCS = "true";
+    process.env.ENABLE_METRICS_ENDPOINT = "false";
+    process.env.CORS_ORIGINS = "http://localhost:3000";
+
+    const moduleRef = await Test.createTestingModule({
+      imports: [AppModule],
+    }).compile();
+
+    app = moduleRef.createNestApplication();
+    app.use(helmet({ contentSecurityPolicy: false }));
+    app.setGlobalPrefix("api", { exclude: ["health/(.*)", "metrics"] });
+    app.enableVersioning({ type: VersioningType.URI, defaultVersion: "1" });
+    setupOpenApi(app, { enabled: true, version: "0.1.0" });
+    await app.init();
+  });
+
+  afterAll(async () => {
+    await app.close();
+  });
+
+  it("GET /health/live retorna 200 ok", async () => {
+    const res = await request(app.getHttpServer()).get("/health/live").expect(200);
+    expect(res.body).toMatchObject({ status: "ok" });
+  });
+
+  it("GET /health/ready retorna 200 ok", async () => {
+    const res = await request(app.getHttpServer()).get("/health/ready").expect(200);
+    expect(res.body).toMatchObject({ status: "ok" });
+  });
+
+  it("GET /api/v1 retorna Hello World com headers de segurança e requestId", async () => {
+    const res = await request(app.getHttpServer())
+      .get("/api/v1")
+      .set("x-request-id", "test-req-123")
+      .expect(200);
+
+    expect(res.body).toEqual({ message: "Hello World" });
+    expect(res.headers["x-content-type-options"]).toBe("nosniff");
+    expect(res.headers["x-request-id"]).toBe("test-req-123");
+  });
+
+  it("retorna 404 no formato RFC 9457 (Problem Details)", async () => {
+    const res = await request(app.getHttpServer()).get("/api/v1/rota-inexistente").expect(404);
+
+    expect(res.headers["content-type"]).toContain("application/problem+json");
+    expect(res.body).toMatchObject({
+      type: "about:blank",
+      status: 404,
+      instance: "/api/v1/rota-inexistente",
+    });
+    expect(typeof res.body.requestId).toBe("string");
+  });
+
+  it("GET /docs-json publica especificação OpenAPI", async () => {
+    const res = await request(app.getHttpServer()).get("/docs-json").expect(200);
+    expect(res.body.info).toMatchObject({ title: "DEA API" });
+  });
+
+  it("GET /metrics retorna 404 RFC 9457 quando desabilitado", async () => {
+    const res = await request(app.getHttpServer()).get("/metrics").expect(404);
+    expect(res.headers["content-type"]).toContain("application/problem+json");
+  });
+});

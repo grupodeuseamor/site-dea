@@ -3,23 +3,22 @@
 Este arquivo define as regras de arquitetura, padrões de código e diretrizes de design para o desenvolvimento do site do **Grupo de Jovens Deus é Amor (DEA)**.
 
 > **Importante para IAs (Cursor, Copilot, ChatGPT, Antigravity):**
-> Siga rigorosamente os padrões deste documento. Não invente cores hexadecimais arbitrárias nem use medidas fixas entre colchetes (use sempre as tags/classes utilitárias do Tailwind), respeite a arquitetura de pastas sob `src/` e mantenha o código modular e fortemente tipado.
+> Siga rigorosamente os padrões deste documento. Não invente cores hexadecimais arbitrárias nem use medidas fixas entre colchetes (use sempre as tags/classes utilitárias do Tailwind), respeite a arquitetura de monorepo sob `apps/web/` e `apps/api/` e mantenha o código modular e fortemente tipado.
 
 ---
 
 ## 1. Visão Geral do Projeto (Escopo do MVP)
 - **Objetivo:** Vitrine virtual com carrinho de compras para venda de produtos do grupo de jovens (camisetas, terços, moletons, ecobags, bonés, etc.).
 - **Modelo de negócio e fechamento:** 
-  - Os produtos ficam catalogados em um arquivo local `src/data/products.json`.
-  - Cada produto tem **1 ou 2 imagens** (podendo ser locais em `/public` ou URLs externas de CDN/S3).
+  - Os produtos ficam catalogados em um arquivo local `apps/web/src/data/products.json`.
+  - Cada produto tem **1 ou 2 imagens** (podendo ser locais em `apps/web/public` ou URLs externas de CDN/S3).
   - O usuário pode adicionar múltiplos itens ao **carrinho de compras**, com persistência no `localStorage`.
   - Ao clicar em confirmar o pedido, o sistema gera uma mensagem consolidada com todos os itens e valor total, abrindo o **WhatsApp** de quem atende os pedidos do grupo.
   - A combinação do pagamento e entrega acontece presencialmente no encontro de quinta-feira.
 - **Stack Tecnológica:**
-  - **Framework:** Next.js 16+ (App Router com Turbopack sob pasta `src/`)
-  - **Linguagem:** TypeScript 5+ (modo estrito)
-  - **Estilização:** Tailwind CSS v4 (com `@theme` em `src/app/globals.css`)
-  - **Componentes:** Padrão compatível com shadcn/ui (Radix UI + CVA)
+  - **Monorepo:** npm workspaces (`apps/web` e `apps/api`) com Biome único na raiz
+  - **Frontend (`@dea/web`):** Next.js 16+ (App Router com Turbopack sob `apps/web/src/`), React 19, TypeScript 5+ (modo estrito), Tailwind CSS v4 (`apps/web/src/app/globals.css`), shadcn/ui (Radix UI + CVA)
+  - **Backend (`@dea/api`):** NestJS 12+ (ESM puro em `apps/api/src/`), Swagger em `/docs`, TypeScript 5+ (modo estrito)
 
 ---
 
@@ -69,42 +68,70 @@ As fontes estão pré-carregadas no Next.js sem layout shift:
 
 ## 3. Arquitetura de Pastas e Responsabilidades
 
-O código da aplicação fica centralizado no diretório `src/`:
+O repositório é um monorepo com **npm workspaces** organizado em `apps/`:
 
 ```text
 site-dea/
-├── src/
-│   ├── app/                  # Rotas e páginas (Next.js App Router)
-│   │   ├── layout.tsx        # Shell global e fontes Google
-│   │   ├── globals.css       # Configuração do Tailwind v4 (@theme)
-│   │   └── page.tsx          # Vitrine principal
-│   ├── components/
-│   │   ├── ui/               # Primitivas visuais genéricas (Button, Badge, Card, Sheet)
-│   │   ├── shop/             # Componentes de domínio (ProductCard, ProductGrid, CartDrawer)
-│   │   └── providers/        # CartProvider.tsx: contexto + hook useCart com localStorage
-│   ├── types/                # Contratos TypeScript (product.ts, cart.ts)
-│   ├── data/                 # Catálogo estático em JSON (products.json)
-│   └── lib/                  # Utilitários puros (whatsapp.ts, formatters.ts)
-├── docs/                     # Documentação de arquitetura
+├── apps/
+│   ├── web/                  # Frontend Next.js 16 (@dea/web, porta 3000)
+│   │   ├── public/           # Ativos estáticos e imagens locais
+│   │   ├── src/
+│   │   │   ├── app/          # Rotas e páginas (Next.js App Router)
+│   │   │   │   ├── layout.tsx    # Shell global e fontes Google
+│   │   │   │   ├── globals.css   # Configuração do Tailwind v4 (@theme)
+│   │   │   │   └── page.tsx      # Vitrine principal
+│   │   │   ├── components/
+│   │   │   │   ├── ui/       # Primitivas visuais genéricas (Button, Badge, Card, Sheet)
+│   │   │   │   ├── shop/     # Componentes de domínio (ProductCard, ProductGrid, CartDrawer)
+│   │   │   │   └── providers/# CartProvider.tsx: contexto + hook useCart com localStorage
+│   │   │   ├── config/       # Configurações (ex.: home.ts)
+│   │   │   ├── types/        # Contratos TypeScript (product.ts, cart.ts)
+│   │   │   ├── data/         # Catálogo estático em JSON (products.json)
+│   │   │   └── lib/          # Utilitários puros (whatsapp.ts, formatters.ts)
+│   │   ├── tests/            # Testes unitários (node:test) e e2e (Playwright)
+│   │   ├── components.json   # Config do shadcn/ui
+│   │   ├── next.config.ts
+│   │   ├── playwright.config.ts
+│   │   └── tsconfig.json
+│   └── api/                  # Backend NestJS 12 (@dea/api, porta 3001)
+│       ├── src/
+│       │   ├── app.controller.ts
+│       │   ├── app.module.ts
+│       │   ├── app.service.ts
+│       │   └── main.ts       # Bootstrap + CORS + Swagger em /docs
+│       ├── nest-cli.json
+│       ├── tsconfig.build.json
+│       └── tsconfig.json
+├── docs/                     # Documentação de arquitetura e design
 │   └── design/               # Modelos de referência (design.html, galeria.html)
-└── public/                   # Ativos estáticos e imagens locais
+├── biome.json                # Lint e formatação únicos com overrides por app
+├── package.json              # Workspaces + scripts raiz
+└── package-lock.json         # Lockfile único
 ```
+
+### Convenções do Backend (`apps/api/`)
+> As regras completas de arquitetura, validação (Zod 4 + `StandardSchemaValidationPipe`), segurança, erros RFC 9457, observabilidade (OpenTelemetry + Pino) e testes (Vitest) estão em **[`apps/api/AGENTS.md`](apps/api/AGENTS.md)**. Leia esse arquivo antes de alterar qualquer código em `apps/api/`.
+
+- Módulo ESM (`"type": "module"` com `module: "nodenext"`): imports relativos em `.ts` usam extensão `.js`.
+- Use o `Logger` do `@nestjs/common` em vez de `console.log` (regra `noConsole` do Biome).
+- Prefixo global `/api` com versionamento URI `v1` (excluindo `/health/*` e `/metrics`).
+- Observabilidade server-side leve do frontend em `apps/web/src/instrumentation.ts` (propaga `traceparent` nos `fetch()` quando `OTEL_EXPORTER_OTLP_ENDPOINT` está configurado).
 
 ---
 
 ## 4. Regras de Código para Desenvolvedores e IAs
 
 1. **Evite repetição de código (DRY em UI):**
-   - Não crie botões repetindo 15 classes do Tailwind. Use ou crie primitivas em `src/components/ui/button.tsx`.
+   - Não crie botões repetindo 15 classes do Tailwind. Use ou crie primitivas em `apps/web/src/components/ui/button.tsx`.
    - Utilize o padrão **shadcn/ui** para componentes interativos como a gaveta do carrinho (`Sheet`).
 
 2. **Gerenciamento do Carrinho (`localStorage`):**
-   - Isole o estado do carrinho em um hook reutilizável (`src/components/providers/CartProvider.tsx`, que exporta o hook `useCart`).
+   - Isole o estado do carrinho em um hook reutilizável (`apps/web/src/components/providers/CartProvider.tsx`, que exporta o hook `useCart`).
    - Previna erros de hidratação (SSR mismatch) lendo o `localStorage` apenas após a montagem do componente no cliente (`useEffect`).
 
-3. **Desacoplamento do WhatsApp (`src/lib/whatsapp.ts`):**
+3. **Desacoplamento do WhatsApp (`apps/web/src/lib/whatsapp.ts`):**
    - A interface do carrinho nunca deve concatenar strings de URL diretamente.
-   - Centralize a função geradora de URL (`buildWhatsAppCartUrl(items, total)`) em `src/lib/whatsapp.ts`.
+   - Centralize a função geradora de URL (`buildWhatsAppCartUrl(items, total)`) em `apps/web/src/lib/whatsapp.ts`.
 
 4. **Imagens Flexíveis (1 ou 2 por produto):**
    - Não acople a aplicação a um único provedor de imagens. O campo de imagem deve aceitar `/images/...` ou URLs completas `https://...`.
@@ -127,7 +154,7 @@ site-dea/
 
 ## 5. Primitivas de UI com shadcn/ui
 
-O projeto usa o **shadcn/ui** para as primitivas que exigem maior configuração de acessibilidade. O código é **gerado dentro do repositório** (`src/components/ui/`) — não é uma lib no `node_modules`, e sim propriedade do projeto.
+O projeto usa o **shadcn/ui** para as primitivas que exigem maior configuração de acessibilidade. O código é **gerado dentro do repositório** (`apps/web/src/components/ui/`) — não é uma lib no `node_modules`, e sim propriedade do projeto.
 
 ### A. Critério de inclusão (o que vai para `ui/`)
 
@@ -148,16 +175,16 @@ Critério rápido: se o componente é só visual, é Tailwind puro; se tem compo
 ### C. Como adicionar um novo componente
 
 ```bash
-npx shadcn@latest add <componente>
+cd apps/web && npx shadcn@latest add <componente>
 ```
 
-- O `components.json` na raiz é a fonte de verdade dos aliases/paths do CLI — não apague nem altere os aliases.
+- O `apps/web/components.json` é a fonte de verdade dos aliases/paths do CLI — não apague nem altere os aliases.
 - O arquivo gerado é **seu**: edite livremente para aderir a este AGENTS.md (tokens da marca, `min-h-11`, sem valores arbitrários, textos em pt-BR).
 - Após gerar, revise sempre: o código do shadcn vem em estilos genéricos (medidas fixas, textos em inglês) que violam as regras 6 e 7 acima.
 
 ### D. Tokens semânticos do shadcn ↔ identidade DEA
 
-As variáveis semânticas do shadcn (`--primary`, `--background`...) estão mapeadas para as cores da marca em `src/app/globals.css`. Dentro de `src/components/ui/` prefira essas classes em vez das `dea-*`:
+As variáveis semânticas do shadcn (`--primary`, `--background`...) estão mapeadas para as cores da marca em `apps/web/src/app/globals.css`. Dentro de `apps/web/src/components/ui/` prefira essas classes em vez das `dea-*`:
 
 | Classe shadcn | Cor DEA |
 | :--- | :--- |
@@ -173,6 +200,20 @@ As variáveis semânticas do shadcn (`--primary`, `--background`...) estão mape
 Fora de `ui/`, continue usando as classes `dea-*` normalmente. Componentes shadcn instalados hoje: **`button`** (`src/components/ui/button.tsx`).
 
 > **Nota de estilo:** o CLI `init` usou o preset `radix-nova` (`components.json` → `"style": "radix-nova"`), que gera componentes com `radix-ui` unificado, pacote `cn` e ícones `lucide-react`.
+
+---
+
+## 6. Avisos Conhecidos e Armadilhas do Monorepo
+
+Leia esta seção antes de "corrigir" warnings ou alterar configurações de workspace, lint ou build:
+
+- **`@angular-devkit/*` e `@nestjs/schematics` (avisos `EBADENGINE`):** são dependências transitivas de **desenvolvimento** do `@nestjs/cli` (usadas apenas pelos geradores `nest generate`), **sem nenhuma relação com React/Next.js** e fora do runtime da API (`apps/api/dist/`). Em versões do Node anteriores a `24.15.0` (ex.: `v24.11.0`), o `npm install`/`npm ci` emite `EBADENGINE` porque esses pacotes pedem `^24.15.0` — o aviso é inofensivo e desaparece ao usar Node `>=24.15.0` (ex.: `v24.22.3`).
+- **Biome `useImportType: "off"` em `apps/api/**` é intencional:** o NestJS depende de `emitDecoratorMetadata` para injeção de dependência. Converter imports de services/providers injetados em `import type` quebra a DI em runtime. **Não reative** essa regra para `apps/api/**`.
+- **NestJS 12 em ESM puro (`apps/api/`):** `@nestjs/core@12` e `@nestjs/swagger@12` são `"type": "module"`. Mantenha `module: "nodenext"` e extensão `.js` nos imports relativos em `.ts` dentro de `apps/api/src/`.
+- **`apps/web/package.json` sem `"type": "module"` é intencional:** o Playwright carrega `apps/web/playwright.config.ts` como CommonJS (onde `import.meta.url` falha), por isso o arquivo usa `require.resolve("next/dist/bin/next")` para funcionar com `node_modules` hoisted. Como efeito colateral, `npm test` (`node --test tests/*.test.mjs`) exibe o warning benigno `[MODULE_TYPELESS_PACKAGE_JSON]` — **não** adicione `"type": "module"` em `apps/web/package.json` sem migrar `playwright.config.ts` primeiro.
+- **`apps/web/AGENTS.md` gerado pelo Next.js:** rodar `next dev` dentro de `apps/web/` cria/mantém `apps/web/AGENTS.md` com os blocos `nextjs-agent-rules` e `nextjs-agent-feedback` (além dos blocos no `AGENTS.md` da raiz). Não delete esse arquivo; commitá-lo mantém a árvore limpa.
+- **Next.js `16.5.3` e `experimental.agentUpgrade: "security"`:** o app foi atualizado de `16.4.3` para `16.5.3` para corrigir alerta de segurança. Versões afetadas por advisories interrompem o primeiro `next build`/`next dev` com `SecurityFatalError` até o retry ou upgrade.
+- **Aviso de LCP nos testes e2e:** durante `npm run test:e2e`, o browser loga aviso de `loading="eager"` para `/images/grupo/faixa-grupo.jpg`. É pré-existente ao monorepo e não indica falha dos testes.
 
 <!-- BEGIN:nextjs-agent-rules -->
 
