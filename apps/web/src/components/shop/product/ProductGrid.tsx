@@ -3,13 +3,18 @@ import type { Product } from "@/types/product";
 
 interface ProductGridProps {
   products: Product[];
+  hasActiveFilters?: boolean;
 }
 
-/** Grade responsiva com todo o catálogo ativo. */
-export function ProductGrid({ products }: ProductGridProps) {
+/** Grade responsiva com os produtos ativos retornados pela API. */
+export function ProductGrid({ products, hasActiveFilters = false }: ProductGridProps) {
   if (products.length === 0) {
     return (
-      <p className="font-hand text-lg text-dea-muted">Nenhum produto disponível por enquanto.</p>
+      <p className="font-hand text-lg text-dea-muted">
+        {hasActiveFilters
+          ? "Nenhum produto encontrado para esses filtros."
+          : "Nenhum produto disponível por enquanto."}
+      </p>
     );
   }
 

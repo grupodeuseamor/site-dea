@@ -1,0 +1,111 @@
+{
+  "tags": [
+    { "id": "01950000-0000-7000-8000-000000000001", "name": "Acessórios", "slug": "acessorios" },
+    { "id": "01950000-0000-7000-8000-000000000002", "name": "Camisetas", "slug": "camisetas" },
+    { "id": "01950000-0000-7000-8000-000000000003", "name": "Devoção", "slug": "devocao" }
+  ],
+  "products": [
+    {
+      "id": "01950000-0000-7000-8000-000000000101",
+      "slug": "camiseta-sagrado-coracao",
+      "name": "Camiseta Sagrado Coração",
+      "description": "Camiseta 100% algodão azul com o Sagrado Coração estampado na frente e \"Deus é Amor\" nas costas.",
+      "priceCents": 6500,
+      "sizes": [
+        {
+          "id": "01950000-0000-7000-8000-000000000201",
+          "size": "P",
+          "stockQuantity": 10,
+          "available": true
+        },
+        {
+          "id": "01950000-0000-7000-8000-000000000202",
+          "size": "M",
+          "stockQuantity": 15,
+          "available": true
+        },
+        {
+          "id": "01950000-0000-7000-8000-000000000203",
+          "size": "G",
+          "stockQuantity": 0,
+          "available": false
+        },
+        {
+          "id": "01950000-0000-7000-8000-000000000204",
+          "size": "GG",
+          "stockQuantity": 3,
+          "available": true
+        }
+      ],
+      "images": [
+        {
+          "id": "01950000-0000-7000-8000-000000000301",
+          "url": "/images/products/camiseta-sagrado-coracao.svg",
+          "alt": "Camiseta Sagrado Coração — frente",
+          "position": 1
+        },
+        {
+          "id": "01950000-0000-7000-8000-000000000302",
+          "url": "/images/products/camiseta-sagrado-coracao.svg",
+          "alt": "Camiseta Sagrado Coração — detalhe",
+          "position": 2
+        }
+      ],
+      "tags": [
+        { "id": "01950000-0000-7000-8000-000000000002", "name": "Camisetas", "slug": "camisetas" }
+      ]
+    },
+    {
+      "id": "01950000-0000-7000-8000-000000000102",
+      "slug": "caneca-deus-e-amor",
+      "name": "Caneca Deus é Amor",
+      "description": "Caneca de cerâmica 325 ml com o logo do grupo. Pode ir ao micro-ondas.",
+      "priceCents": 3500,
+      "sizes": [
+        {
+          "id": "01950000-0000-7000-8000-000000000205",
+          "size": "UNICO",
+          "stockQuantity": 0,
+          "available": false
+        }
+      ],
+      "images": [
+        {
+          "id": "01950000-0000-7000-8000-000000000303",
+          "url": "/images/products/caneca-deus-e-amor.svg",
+          "alt": "Caneca Deus é Amor — imagem ilustrativa",
+          "position": 1
+        }
+      ],
+      "tags": [
+        { "id": "01950000-0000-7000-8000-000000000001", "name": "Acessórios", "slug": "acessorios" }
+      ]
+    },
+    {
+      "id": "01950000-0000-7000-8000-000000000103",
+      "slug": "terco-madeira-azul",
+      "name": "Terço de Madeira Azul",
+      "description": "Terço artesanal com contas de madeira pintadas de azul e crucifixo de metal.",
+      "priceCents": 2500,
+      "sizes": [
+        {
+          "id": "01950000-0000-7000-8000-000000000206",
+          "size": "UNICO",
+          "stockQuantity": 4,
+          "available": true
+        }
+      ],
+      "images": [
+        {
+          "id": "01950000-0000-7000-8000-000000000304",
+          "url": "/images/products/terco-madeira-azul.svg",
+          "alt": "Terço de Madeira Azul — imagem ilustrativa",
+          "position": 1
+        }
+      ],
+      "tags": [
+        { "id": "01950000-0000-7000-8000-000000000003", "name": "Devoção", "slug": "devocao" }
+      ]
+    }
+  ]
+}

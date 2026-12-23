@@ -3,6 +3,7 @@
 import { Trash2 } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
+import { MAX_QUANTITY } from "@/components/providers/CartProvider";
 import { ON_LINE } from "@/components/shop/cart/notebook";
 import { QuantityStepper } from "@/components/shop/cart/QuantityStepper";
 import { Button } from "@/components/ui/button";
@@ -18,8 +19,11 @@ interface CartItemRowProps {
 
 /** Um item do carrinho escrito no caderno: 3 pautas (h-24), quantidade à direita, abaixo da lixeira. */
 export function CartItemRow({ item, onQuantityChange, onRemove }: CartItemRowProps) {
-  const variant = item.variantLabel ? ` tamanho ${item.variantLabel}` : "";
+  const showSize = item.size !== "UNICO";
+  const variant = showSize ? ` tamanho ${item.size}` : "";
   const shortName = truncateText(item.name);
+  const maxQuantity = Math.min(MAX_QUANTITY, item.stockQuantity);
+
   return (
     <li key={item.key} className="flex h-24 gap-3">
       <Link
@@ -44,13 +48,13 @@ export function CartItemRow({ item, onQuantityChange, onRemove }: CartItemRowPro
         </h3>
         <p className={`${ON_LINE} text-sm text-dea-muted`}>
           <span className="truncate">
-            {item.variantLabel && <>Tam. {item.variantLabel} · </>}
-            {formatCentsToBRL(item.price)} cada
+            {showSize && <>Tam. {item.size} · </>}
+            {formatCentsToBRL(item.priceCents)} cada
           </span>
         </p>
         <p className={`${ON_LINE} font-display text-lg font-black font-soft text-dea-blue`}>
           <span className="sr-only">Subtotal: </span>
-          {formatCentsToBRL(item.price * item.quantity)}
+          {formatCentsToBRL(item.priceCents * item.quantity)}
         </p>
       </div>
       <div className="flex shrink-0 flex-col items-end">
@@ -71,6 +75,7 @@ export function CartItemRow({ item, onQuantityChange, onRemove }: CartItemRowPro
           <div className="mb-px rounded-lg bg-dea-cream shadow-sm">
             <QuantityStepper
               value={item.quantity}
+              max={maxQuantity}
               label={`Quantidade de ${item.name}${variant}`}
               onChange={onQuantityChange}
             />

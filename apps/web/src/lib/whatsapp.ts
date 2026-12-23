@@ -1,12 +1,13 @@
 import { WHATSAPP_NUMBER } from "@/config/contact";
 import { formatCentsToBRL } from "@/lib/formatters";
+import type { ProductSizeType } from "@/types/product";
 
 export interface OrderLine {
   name: string;
-  variantLabel?: string;
+  size?: ProductSizeType;
   quantity: number;
   /** Preço unitário em centavos. */
-  price: number;
+  priceCents: number;
 }
 
 /** Troca o espaço não separável do Intl por espaço comum, para o texto ficar limpo no WhatsApp. */
@@ -15,8 +16,9 @@ const money = (cents: number) => formatCentsToBRL(cents).replace(/\u00a0/g, " ")
 /** Monta a mensagem de pedido enviada pelo WhatsApp. Função pura: mesma entrada, mesmo texto. */
 export function buildWhatsAppOrderMessage(lines: OrderLine[], totalCents: number): string {
   const items = lines.map((line) => {
-    const name = line.variantLabel ? `${line.name} (Tam. ${line.variantLabel})` : line.name;
-    return `- ${name} (${line.quantity}x) - ${money(line.price * line.quantity)}`;
+    const showSize = line.size !== undefined && line.size !== "UNICO";
+    const name = showSize ? `${line.name} (Tam. ${line.size})` : line.name;
+    return `- ${name} (${line.quantity}x) - ${money(line.priceCents * line.quantity)}`;
   });
   return [
     "Oi! Vim pelo site e gostaria de comprar:",

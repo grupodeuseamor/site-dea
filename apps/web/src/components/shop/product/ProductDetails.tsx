@@ -4,7 +4,7 @@ import { Check } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { useId, useState } from "react";
-import { useCart } from "@/components/providers/CartProvider";
+import { MAX_QUANTITY, useCart } from "@/components/providers/CartProvider";
 import { QuantityStepper } from "@/components/shop/cart/QuantityStepper";
 import { Button } from "@/components/ui/button";
 import { formatCentsToBRL } from "@/lib/formatters";
@@ -16,36 +16,70 @@ interface ProductDetailsProps {
 }
 
 /**
- * Estrutura MODELO da página de Detalhes: funcional (tamanho, quantidade,
- * adicionar ao carrinho), sem acabamento visual.
- * TODO: detalhamento a cargo de outro membro da equipe.
+ * Página de Detalhes alinhada ao contrato da API:
+ * - Oculta o seletor quando há apenas `UNICO`.
+ * - Limita a quantidade ao `stockQuantity` do tamanho selecionado.
+ * - Alterna entre múltiplas imagens quando `images.length > 1`.
  */
 export function ProductDetails({ product }: ProductDetailsProps) {
   const { addItem } = useCart();
   const sizeLabelId = useId();
-  const firstAvailable = product.variants.find((variant) => variant.available);
-  const [size, setSize] = useState<string | undefined>(
-    product.variants.length === 1 ? firstAvailable?.label : undefined,
-  );
+
+  const isSingleUnico = product.sizes.length === 1 && product.sizes[0]?.size === "UNICO";
+  const anyAvailable = product.sizes.some((size) => size.available);
+  const initialSizeId = isSingleUnico
+    ? product.sizes[0]?.available
+      ? product.sizes[0].id
+      : undefined
+    : product.sizes.length === 1 && product.sizes[0]?.available
+      ? product.sizes[0].id
+      : undefined;
+
+  const [selectedSizeId, setSelectedSizeId] = useState<string | undefined>(initialSizeId);
+  const [activeImageIndex, setActiveImageIndex] = useState(0);
   const [quantity, setQuantity] = useState(1);
   const [added, setAdded] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const image = product.images[0];
-  const needsSize = product.variants.length > 0;
+
+  const selectedSize = product.sizes.find((size) => size.id === selectedSizeId);
+  const activeImage = product.images[activeImageIndex] ?? product.images[0];
+  const coverImage = product.images[0];
+  const showSizeSelector = !isSingleUnico && product.sizes.length > 0;
+  const maxStock = selectedSize
+    ? Math.max(1, Math.min(MAX_QUANTITY, selectedSize.stockQuantity))
+    : MAX_QUANTITY;
+
+  function handleSelectSize(sizeId: string, stockQuantity: number) {
+    setSelectedSizeId(sizeId);
+    setQuantity((current) => Math.max(1, Math.min(current, stockQuantity)));
+    setError(null);
+    setAdded(false);
+  }
 
   function handleAdd() {
-    if (needsSize && !size) {
+    if (!anyAvailable) {
+      setError("Este produto está esgotado no momento.");
+      return;
+    }
+    if (!selectedSize) {
       setError("Escolha um tamanho antes de adicionar.");
       return;
     }
+    if (!selectedSize.available || selectedSize.stockQuantity < 1) {
+      setError("Este tamanho está esgotado.");
+      return;
+    }
+
     addItem({
       productId: product.id,
+      productSizeId: selectedSize.id,
       slug: product.slug,
       name: product.name,
-      price: product.price,
-      image: image?.url ?? "",
-      imageAlt: image?.alt ?? product.name,
-      variantLabel: size,
+      size: selectedSize.size,
+      priceCents: product.priceCents,
+      stockQuantity: selectedSize.stockQuantity,
+      image: coverImage?.url ?? "",
+      imageAlt: coverImage?.alt ?? product.name,
       quantity,
     });
     setError(null);
@@ -54,63 +88,106 @@ export function ProductDetails({ product }: ProductDetailsProps) {
 
   return (
     <article className="grid gap-6 md:grid-cols-2 md:gap-8">
-      <div className="relative aspect-square overflow-hidden rounded-lg bg-dea-sand">
-        {image && (
-          <Image
-            src={image.url}
-            alt={image.alt}
-            fill
-            unoptimized
-            priority
-            sizes="(min-width: 768px) 448px, 100vw"
-            className="object-cover"
-          />
+      <div className="flex flex-col gap-3">
+        <div className="relative aspect-square overflow-hidden rounded-lg bg-dea-sand">
+          {activeImage && (
+            <Image
+              src={activeImage.url}
+              alt={activeImage.alt}
+              fill
+              unoptimized
+              priority
+              sizes="(min-width: 768px) 448px, 100vw"
+              className="object-cover"
+            />
+          )}
+        </div>
+
+        {product.images.length > 1 && (
+          <fieldset className="flex flex-wrap gap-2">
+            <legend className="sr-only">Fotos do produto</legend>
+            {product.images.map((image, index) => {
+              const selected = index === activeImageIndex;
+              return (
+                <button
+                  key={image.id}
+                  type="button"
+                  onClick={() => setActiveImageIndex(index)}
+                  aria-label={`Ver foto ${index + 1} de ${product.images.length}`}
+                  aria-pressed={selected}
+                  className={cn(
+                    "relative size-16 cursor-pointer overflow-hidden rounded-md border-2 bg-dea-sand outline-none transition-colors focus-visible:ring-3 focus-visible:ring-dea-blue/50",
+                    selected ? "border-dea-blue" : "border-dea-line hover:border-dea-blue/60",
+                  )}
+                >
+                  <Image
+                    src={image.url}
+                    alt={image.alt}
+                    fill
+                    unoptimized
+                    sizes="64px"
+                    className="object-cover"
+                  />
+                </button>
+              );
+            })}
+          </fieldset>
         )}
       </div>
 
       <div className="flex flex-col gap-5">
         <div className="flex flex-col gap-2">
+          {product.tags.length > 0 && (
+            <div className="flex flex-wrap gap-2">
+              {product.tags.map((tag) => (
+                <Link
+                  key={tag.id}
+                  href={`/?tag=${encodeURIComponent(tag.slug)}#produtos`}
+                  className="rounded-full border border-dea-line bg-dea-cream px-2.5 py-0.5 text-xs font-semibold text-dea-blue outline-none hover:border-dea-blue focus-visible:ring-3 focus-visible:ring-dea-blue/50"
+                >
+                  {tag.name}
+                </Link>
+              ))}
+            </div>
+          )}
           <h1 className="font-display text-3xl font-black font-soft text-dea-blue">
             {product.name}
           </h1>
           <p className="font-display text-2xl font-black font-soft text-dea-ink">
-            {formatCentsToBRL(product.price)}
+            {formatCentsToBRL(product.priceCents)}
           </p>
           <p className="text-base text-dea-ink">{product.description}</p>
         </div>
 
-        {needsSize && (
+        {showSizeSelector && (
           <div className="flex flex-col gap-2">
             <p id={sizeLabelId} className="text-sm font-semibold text-dea-muted">
               Tamanho
             </p>
             <div role="radiogroup" aria-labelledby={sizeLabelId} className="flex flex-wrap gap-2">
-              {product.variants.map((variant) => {
-                const selected = size === variant.label;
+              {product.sizes.map((sizeOption) => {
+                const selected = selectedSizeId === sizeOption.id;
+                const label = sizeOption.size === "UNICO" ? "Único" : sizeOption.size;
                 return (
                   // biome-ignore lint/a11y/useSemanticElements: botões com role radio para um seletor visual de tamanhos
                   <button
-                    key={variant.id}
+                    key={sizeOption.id}
                     type="button"
                     role="radio"
                     aria-checked={selected}
-                    disabled={!variant.available}
-                    onClick={() => {
-                      setSize(variant.label);
-                      setError(null);
-                      setAdded(false);
-                    }}
+                    disabled={!sizeOption.available}
+                    onClick={() => handleSelectSize(sizeOption.id, sizeOption.stockQuantity)}
                     className={cn(
                       "min-h-11 min-w-11 cursor-pointer rounded-lg border px-3 font-semibold outline-none transition-colors focus-visible:ring-3 focus-visible:ring-dea-blue/50",
                       selected
                         ? "border-dea-blue bg-dea-blue text-dea-cream"
                         : "border-dea-line bg-dea-cream text-dea-blue hover:border-dea-blue",
-                      !variant.available &&
+                      !sizeOption.available &&
                         "cursor-not-allowed text-dea-muted line-through opacity-60",
                     )}
                   >
-                    {variant.label}
-                    {!variant.available && <span className="sr-only"> (esgotado)</span>}
+                    {label}
+                    {!sizeOption.available && <span className="sr-only"> (esgotado)</span>}
                   </button>
                 );
               })}
@@ -118,21 +195,39 @@ export function ProductDetails({ product }: ProductDetailsProps) {
           </div>
         )}
 
-        <div className="flex flex-col gap-2">
-          <p className="text-sm font-semibold text-dea-muted">Quantidade</p>
-          <QuantityStepper
-            value={quantity}
-            label="Quantidade"
-            onChange={(value) => {
-              setQuantity(value);
-              setAdded(false);
-            }}
-          />
-        </div>
+        {anyAvailable && (
+          <div className="flex flex-col gap-2">
+            <p className="text-sm font-semibold text-dea-muted">Quantidade</p>
+            <div className="flex flex-wrap items-center gap-3">
+              <QuantityStepper
+                value={quantity}
+                max={maxStock}
+                disabled={!selectedSize}
+                label="Quantidade"
+                onChange={(value) => {
+                  setQuantity(value);
+                  setAdded(false);
+                }}
+              />
+              {selectedSize && (
+                <span className="text-sm text-dea-muted">
+                  {selectedSize.stockQuantity === 1
+                    ? "Resta 1 unidade"
+                    : `${selectedSize.stockQuantity} disponíveis`}
+                </span>
+              )}
+            </div>
+          </div>
+        )}
 
         <div className="flex flex-col gap-2">
-          <Button size="lg" className="w-full text-base" onClick={handleAdd}>
-            Adicionar ao carrinho
+          <Button
+            size="lg"
+            className="w-full text-base"
+            onClick={handleAdd}
+            disabled={!anyAvailable}
+          >
+            {anyAvailable ? "Adicionar ao carrinho" : "Esgotado"}
           </Button>
           <p role="status" aria-live="polite" className="min-h-6 text-sm">
             {error && <span className="text-dea-heart">{error}</span>}

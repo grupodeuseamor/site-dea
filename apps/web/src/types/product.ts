@@ -1,16 +1,26 @@
-export type ProductImageKind = "product" | "detail";
+export type ProductSizeType = "PP" | "P" | "M" | "G" | "GG" | "UNICO";
+
+export const PRODUCT_SIZE_TYPES: readonly ProductSizeType[] = ["PP", "P", "M", "G", "GG", "UNICO"];
+
+export interface ProductSize {
+  id: string;
+  size: ProductSizeType;
+  stockQuantity: number;
+  available: boolean;
+}
 
 export interface ProductImage {
+  id: string;
   /** Caminho local (`/images/...`) ou URL completa (`https://...`). */
   url: string;
   alt: string;
-  kind: ProductImageKind;
+  position: number;
 }
 
-export interface ProductVariant {
+export interface Tag {
   id: string;
-  label: string;
-  available: boolean;
+  name: string;
+  slug: string;
 }
 
 export interface Product {
@@ -18,17 +28,45 @@ export interface Product {
   slug: string;
   name: string;
   description: string;
-  categoryId: string;
   /** Preço em centavos (ex.: 6500 = R$ 65,00). */
-  price: number;
-  /** Preço "de" em centavos, para itens em promoção. */
-  compareAtPrice?: number;
+  priceCents: number;
+  sizes: ProductSize[];
   images: ProductImage[];
-  variants: ProductVariant[];
-  /** Marcador geral legado; não seleciona o produto em destaque. */
-  featured: boolean;
-  active: boolean;
-  /** Ordem no catálogo. */
-  order: number;
-  badge?: string;
+  tags: Tag[];
+}
+
+export interface FeaturedImage {
+  url: string;
+  alt: string;
+}
+
+export interface StoreSettings {
+  featuredProduct: Product | null;
+  featuredImage: FeaturedImage | null;
+}
+
+export interface PaginationMeta {
+  page: number;
+  pageSize: number;
+  total: number;
+  totalPages: number;
+}
+
+export interface PaginatedResponse<T> {
+  items: T[];
+  meta: PaginationMeta;
+}
+
+export type ProductSortBy = "name" | "priceCents" | "createdAt";
+export type SortDir = "asc" | "desc";
+
+export interface ListProductsParams {
+  page?: number;
+  pageSize?: number;
+  search?: string;
+  tag?: string;
+  size?: ProductSizeType;
+  inStock?: boolean;
+  sortBy?: ProductSortBy;
+  sortDir?: SortDir;
 }
