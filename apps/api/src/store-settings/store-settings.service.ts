@@ -1,5 +1,6 @@
 import { Injectable, Logger, NotFoundException } from "@nestjs/common";
 import { ProductsRepository } from "../products/products.repository.js";
+import { MediaCleanupService } from "../storage/media-cleanup.service.js";
 import { observeCatalogOperation } from "../telemetry/catalog-metrics.js";
 import { withSpan } from "../telemetry/telemetry.js";
 import {
@@ -20,6 +21,7 @@ export class StoreSettingsService {
   constructor(
     private readonly storeSettingsRepository: StoreSettingsRepository,
     private readonly productsRepository: ProductsRepository,
+    private readonly mediaCleanupService: MediaCleanupService,
   ) {}
 
   async getPublic(): Promise<PublicStoreSettingsResponse> {
@@ -61,11 +63,18 @@ export class StoreSettingsService {
             }
           }
 
+          const previous = await this.storeSettingsRepository.find();
+
           const updated = await this.storeSettingsRepository.upsert({
             featuredProductId: input.featuredProductId,
             featuredImageUrl: input.featuredImageUrl,
             featuredImageAlt: input.featuredImageAlt,
           });
+
+          const previousImageUrl = previous?.featuredImageUrl ?? null;
+          if (previousImageUrl && previousImageUrl !== updated.featuredImageUrl) {
+            await this.mediaCleanupService.discardIfUnused([previousImageUrl]);
+          }
 
           this.logger.log(
             {

@@ -26,6 +26,8 @@ import {
   type ReplaceProductTagsInput,
   reorderProductImagesSchema,
   replaceProductTagsSchema,
+  type SaveProductInput,
+  saveProductSchema,
   type UpdateProductImageInput,
   type UpdateProductInput,
   type UpdateProductSizeInput,
@@ -69,6 +71,18 @@ export class ProductsAdminController {
     @Body({ schema: updateProductSchema }) body: UpdateProductInput,
   ) {
     return this.productsService.update(params.id, body);
+  }
+
+  @Put(":id")
+  @ApiOperation({
+    summary: "Salva o produto completo (dados, tags, tamanhos e imagens) em uma única transação",
+  })
+  @ApiOkResponse({ schema: toOpenApiSchema(adminProductResponseSchema) })
+  saveFull(
+    @Param({ schema: uuidParamSchema }) params: UuidParam,
+    @Body({ schema: saveProductSchema }) body: SaveProductInput,
+  ) {
+    return this.productsService.saveFull(params.id, body);
   }
 
   @Delete(":id")

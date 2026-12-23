@@ -97,6 +97,17 @@ describe("DEA API (e2e)", () => {
     expect(res.body.paths).toHaveProperty("/api/v1/admin/products");
     expect(res.body.paths).toHaveProperty("/api/v1/admin/tags");
     expect(res.body.paths).toHaveProperty("/api/v1/admin/store-settings");
+    expect(res.body.paths).toHaveProperty("/api/v1/admin/uploads/images");
+    expect(res.body.paths).toHaveProperty("/api/v1/media/{folder}/{filename}");
+  });
+
+  it("GET /api/v1/media rejeita nome de arquivo inválido (RFC 9457)", async () => {
+    const res = await request(app.getHttpServer())
+      .get("/api/v1/media/products/arquivo-invalido.png")
+      .expect(400);
+
+    expect(res.headers["content-type"]).toContain("application/problem+json");
+    expect(res.body).toMatchObject({ status: 400 });
   });
 
   it("GET /metrics retorna 404 RFC 9457 quando desabilitado", async () => {

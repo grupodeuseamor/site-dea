@@ -1,4 +1,4 @@
-import { Injectable } from "@nestjs/common";
+import { BadRequestException, Injectable } from "@nestjs/common";
 import { rethrowPrismaAsHttpException } from "../common/prisma/prisma-error.js";
 import type {
   Prisma,
@@ -235,6 +235,137 @@ export class ProductsRepository {
             deletedAt: new Date(),
           },
           include: PRODUCT_RELATIONS_INCLUDE,
+        });
+      } catch (error) {
+        rethrowPrismaAsHttpException(error, "produto");
+      }
+    });
+  }
+
+  async saveFull(
+    id: string,
+    input: {
+      name: string;
+      slug: string;
+      description: string;
+      priceCents: number;
+      active: boolean;
+      internalNote?: string | null;
+      sizes: Array<{ size: ProductSizeType; stockQuantity: number; active: boolean }>;
+      images: Array<
+        { kind: "existing"; id: string; alt: string } | { kind: "new"; url: string; alt: string }
+      >;
+      tagIds: string[];
+    },
+  ): Promise<ProductWithRelations> {
+    return withSpan("products.repository.saveFull", { "db.system": "postgresql" }, async () => {
+      try {
+        return await this.prisma.$transaction(async (tx) => {
+          await tx.product.update({
+            where: { id },
+            data: {
+              name: input.name,
+              slug: input.slug,
+              description: input.description,
+              priceCents: input.priceCents,
+              active: input.active,
+              internalNote: input.internalNote ?? null,
+            },
+          });
+
+          await tx.productTag.deleteMany({ where: { productId: id } });
+          if (input.tagIds.length > 0) {
+            await tx.productTag.createMany({
+              data: input.tagIds.map((tagId) => ({ productId: id, tagId })),
+            });
+          }
+
+          const existingSizes = await tx.productSize.findMany({ where: { productId: id } });
+          const desiredSizes = new Map(input.sizes.map((item) => [item.size, item]));
+          const existingSizesByType = new Map(existingSizes.map((item) => [item.size, item]));
+
+          for (const existing of existingSizes) {
+            const desired = desiredSizes.get(existing.size);
+            if (desired) {
+              await tx.productSize.update({
+                where: { id: existing.id },
+                data: {
+                  stockQuantity: desired.stockQuantity,
+                  active: desired.active,
+                  deletedAt: null,
+                },
+              });
+            } else if (existing.deletedAt === null) {
+              await tx.productSize.update({
+                where: { id: existing.id },
+                data: { active: false, deletedAt: new Date() },
+              });
+            }
+          }
+
+          for (const desired of input.sizes) {
+            if (!existingSizesByType.has(desired.size)) {
+              await tx.productSize.create({
+                data: { productId: id, ...desired },
+              });
+            }
+          }
+
+          const existingImages = await tx.productImage.findMany({
+            where: { productId: id },
+            orderBy: { position: "asc" },
+          });
+          const existingImageIds = new Set(existingImages.map((image) => image.id));
+          const desiredExistingIds = new Set(
+            input.images.flatMap((image) => (image.kind === "existing" ? [image.id] : [])),
+          );
+
+          for (const imageId of desiredExistingIds) {
+            if (!existingImageIds.has(imageId)) {
+              throw new BadRequestException(
+                "Uma ou mais imagens informadas não pertencem a este produto.",
+              );
+            }
+          }
+
+          // Fase 1: libera as posições atuais antes de reatribuir 1..N.
+          for (const image of existingImages) {
+            await tx.productImage.update({
+              where: { id: image.id },
+              data: { position: REORDER_POSITION_OFFSET + image.position },
+            });
+          }
+
+          const removedImageIds = existingImages
+            .filter((image) => !desiredExistingIds.has(image.id))
+            .map((image) => image.id);
+          if (removedImageIds.length > 0) {
+            await tx.productImage.deleteMany({ where: { id: { in: removedImageIds } } });
+          }
+
+          for (const [index, desired] of input.images.entries()) {
+            const position = index + 1;
+            if (desired.kind === "existing") {
+              await tx.productImage.update({
+                where: { id: desired.id },
+                data: { position, alt: desired.alt },
+              });
+            } else {
+              await tx.productImage.create({
+                data: {
+                  productId: id,
+                  url: desired.url,
+                  alt: desired.alt,
+                  position,
+                },
+              });
+            }
+          }
+
+          return tx.product.findUniqueOrThrow({
+            where: { id },
+            include: PRODUCT_RELATIONS_INCLUDE,
+          });
         });
       } catch (error) {
         rethrowPrismaAsHttpException(error, "produto");
@@ -500,6 +631,29 @@ export class ProductsRepository {
         } catch (error) {
           rethrowPrismaAsHttpException(error, "imagem do produto");
         }
+      },
+    );
+  }
+
+  async isImageUrlReferencedElsewhere(url: string, excludeImageId: string): Promise<boolean> {
+    return withSpan(
+      "products.repository.isImageUrlReferencedElsewhere",
+      { "db.system": "postgresql" },
+      async () => {
+        const [otherImageCount, storeSettingsCount] = await Promise.all([
+          this.prisma.productImage.count({
+            where: {
+              url,
+              id: { not: excludeImageId },
+            },
+          }),
+          this.prisma.storeSettings.count({
+            where: {
+              featuredImageUrl: url,
+            },
+          }),
+        ]);
+        return otherImageCount > 0 || storeSettingsCount > 0;
       },
     );
   }

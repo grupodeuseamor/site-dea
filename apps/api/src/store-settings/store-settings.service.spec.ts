@@ -2,6 +2,7 @@ import { NotFoundException } from "@nestjs/common";
 import { describe, expect, it, vi } from "vitest";
 import { ProductSizeType } from "../generated/prisma/client.js";
 import type { ProductsRepository } from "../products/products.repository.js";
+import type { MediaCleanupService } from "../storage/media-cleanup.service.js";
 import type { StoreSettingsWithProduct } from "./store-settings.mapper.js";
 import type { StoreSettingsRepository } from "./store-settings.repository.js";
 import { StoreSettingsService } from "./store-settings.service.js";
@@ -55,6 +56,10 @@ function makeSettings(overrides: Partial<StoreSettingsWithProduct> = {}): StoreS
   };
 }
 
+const mediaCleanupService = {
+  discardIfUnused: vi.fn().mockResolvedValue({ deleted: [], skipped: [] }),
+} as unknown as MediaCleanupService;
+
 describe("StoreSettingsService", () => {
   it("faz fallback para a imagem position=1 quando featuredImageUrl é null", async () => {
     const repo = { find: vi.fn().mockResolvedValue(makeSettings()), upsert: vi.fn() };
@@ -62,6 +67,7 @@ describe("StoreSettingsService", () => {
     const service = new StoreSettingsService(
       repo as unknown as StoreSettingsRepository,
       productsRepo as unknown as ProductsRepository,
+      mediaCleanupService,
     );
 
     const result = await service.getPublic();
@@ -87,6 +93,7 @@ describe("StoreSettingsService", () => {
     const service = new StoreSettingsService(
       repo as unknown as StoreSettingsRepository,
       productsRepo as unknown as ProductsRepository,
+      mediaCleanupService,
     );
 
     const result = await service.getPublic();
@@ -108,6 +115,7 @@ describe("StoreSettingsService", () => {
     const service = new StoreSettingsService(
       repo as unknown as StoreSettingsRepository,
       productsRepo as unknown as ProductsRepository,
+      mediaCleanupService,
     );
 
     const result = await service.getPublic();
@@ -121,6 +129,7 @@ describe("StoreSettingsService", () => {
     const service = new StoreSettingsService(
       repo as unknown as StoreSettingsRepository,
       productsRepo as unknown as ProductsRepository,
+      mediaCleanupService,
     );
 
     await expect(
@@ -130,5 +139,31 @@ describe("StoreSettingsService", () => {
         featuredImageAlt: null,
       }),
     ).rejects.toThrow(NotFoundException);
+  });
+
+  it("descarta a imagem antiga do destaque ao trocar a URL", async () => {
+    const oldUrl = "https://api.example.com/api/v1/media/store-settings/old.jpg";
+    const newUrl = "https://api.example.com/api/v1/media/store-settings/new.jpg";
+    const repo = {
+      find: vi.fn().mockResolvedValue(makeSettings({ featuredImageUrl: oldUrl })),
+      upsert: vi.fn().mockResolvedValue(makeSettings({ featuredImageUrl: newUrl })),
+    };
+    const productsRepo = { findById: vi.fn() };
+    const cleanup = {
+      discardIfUnused: vi.fn().mockResolvedValue({ deleted: [oldUrl], skipped: [] }),
+    };
+    const service = new StoreSettingsService(
+      repo as unknown as StoreSettingsRepository,
+      productsRepo as unknown as ProductsRepository,
+      cleanup as unknown as MediaCleanupService,
+    );
+
+    await service.update({
+      featuredProductId: null,
+      featuredImageUrl: newUrl,
+      featuredImageAlt: "Novo banner",
+    });
+
+    expect(cleanup.discardIfUnused).toHaveBeenCalledWith([oldUrl]);
   });
 });

@@ -28,6 +28,8 @@ export const productImageParamSchema = z.object({
 
 export type ProductImageParam = z.infer<typeof productImageParamSchema>;
 
+export const MAX_PRODUCT_IMAGES = 5;
+
 export const productIdParamSchema = z.object({
   productId: uuidSchema,
 });
@@ -125,6 +127,7 @@ export const createProductSchema = z
           })
           .strict(),
       )
+      .max(MAX_PRODUCT_IMAGES, `Um produto pode ter no máximo ${MAX_PRODUCT_IMAGES} imagens.`)
       .optional(),
     tagIds: z
       .array(uuidSchema)
@@ -158,6 +161,62 @@ export const updateProductSchema = z
   });
 
 export type UpdateProductInput = z.infer<typeof updateProductSchema>;
+
+const saveExistingProductImageSchema = z
+  .object({
+    kind: z.literal("existing"),
+    id: uuidSchema,
+    alt: z.string().trim().min(2).max(240),
+  })
+  .strict();
+
+const saveNewProductImageSchema = z
+  .object({
+    kind: z.literal("new"),
+    url: imageUrlSchema,
+    alt: z.string().trim().min(2).max(240),
+  })
+  .strict();
+
+export const saveProductImageSchema = z.discriminatedUnion("kind", [
+  saveExistingProductImageSchema,
+  saveNewProductImageSchema,
+]);
+
+export type SaveProductImageInput = z.infer<typeof saveProductImageSchema>;
+
+export const saveProductSchema = z
+  .object({
+    name: z.string().trim().min(2).max(160),
+    slug: slugSchema.optional(),
+    description: z.string().trim().min(2).max(4000),
+    priceCents: z.number().int().min(0),
+    active: z.boolean(),
+    internalNote: z.string().trim().max(4000).nullable().optional(),
+    sizes: z
+      .array(createProductSizeSchema)
+      .min(1, "Todo produto deve ter ao menos um tamanho (use UNICO quando não houver grade).")
+      .refine(
+        (sizes) => new Set(sizes.map((item) => item.size)).size === sizes.length,
+        "Lista de tamanhos não pode conter valores duplicados.",
+      ),
+    images: z
+      .array(saveProductImageSchema)
+      .max(MAX_PRODUCT_IMAGES, `Um produto pode ter no máximo ${MAX_PRODUCT_IMAGES} imagens.`)
+      .refine(
+        (images) => {
+          const ids = images.flatMap((image) => (image.kind === "existing" ? [image.id] : []));
+          return new Set(ids).size === ids.length;
+        },
+        { message: "Lista de imagens não pode conter IDs duplicados." },
+      ),
+    tagIds: z.array(uuidSchema).refine((ids) => new Set(ids).size === ids.length, {
+      message: "Lista de tags não pode conter IDs duplicados.",
+    }),
+  })
+  .strict();
+
+export type SaveProductInput = z.infer<typeof saveProductSchema>;
 
 export const productSortBySchema = z.enum(["name", "priceCents", "createdAt"]).default("name");
 export const sortDirSchema = z.enum(["asc", "desc"]).default("asc");

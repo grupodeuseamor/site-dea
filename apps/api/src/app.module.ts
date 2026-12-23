@@ -11,6 +11,7 @@ import { type Env, validateEnv } from "./config/env.schema.js";
 import { HealthModule } from "./health/health.module.js";
 import { PrismaModule } from "./prisma/prisma.module.js";
 import { ProductsModule } from "./products/products.module.js";
+import { StorageModule } from "./storage/storage.module.js";
 import { StoreSettingsModule } from "./store-settings/store-settings.module.js";
 import { TagsModule } from "./tags/tags.module.js";
 import { HttpMetricsInterceptor } from "./telemetry/http-metrics.interceptor.js";
@@ -80,6 +81,7 @@ const SILENT_LOG_PATHS = new Set(["/health/live", "/health/ready", "/metrics"]);
     }),
     PrismaModule,
     HealthModule,
+    StorageModule,
     TagsModule,
     ProductsModule,
     StoreSettingsModule,

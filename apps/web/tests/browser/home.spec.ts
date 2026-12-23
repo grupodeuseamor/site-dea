@@ -56,10 +56,15 @@ test.describe("grade e filtros do catálogo", () => {
     await expect(grid.getByRole("link", { name: "Caneca Deus é Amor" })).toHaveCount(0);
   });
 
-  test("tem a âncora da grade e não quebra o layout mobile em 320px", async ({ page }) => {
+  test("tem a âncora da grade, botão provisório Admin e não quebra o layout mobile em 320px", async ({
+    page,
+  }) => {
     await page.setViewportSize({ width: 320, height: 800 });
     await page.goto("/");
     await expect(page.locator("#produtos")).toBeVisible();
+    await expect(
+      page.getByRole("link", { name: "Área administrativa (acesso provisório)" }),
+    ).toHaveAttribute("href", "/admin");
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
       true,
     );

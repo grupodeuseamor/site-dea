@@ -10,6 +10,8 @@ import {
   type PaginatedResponse,
 } from "../common/pagination/pagination.schema.js";
 import { slugify } from "../common/validation/common.schema.js";
+import { MediaCleanupService } from "../storage/media-cleanup.service.js";
+import { StorageService } from "../storage/storage.service.js";
 import { TagsRepository } from "../tags/tags.repository.js";
 import { observeCatalogOperation } from "../telemetry/catalog-metrics.js";
 import { withSpan } from "../telemetry/telemetry.js";
@@ -32,10 +34,12 @@ import type {
   PublicProductResponse,
   ReorderProductImagesInput,
   ReplaceProductTagsInput,
+  SaveProductInput,
   UpdateProductImageInput,
   UpdateProductInput,
   UpdateProductSizeInput,
 } from "./products.schema.js";
+import { MAX_PRODUCT_IMAGES } from "./products.schema.js";
 
 @Injectable()
 export class ProductsService {
@@ -44,6 +48,8 @@ export class ProductsService {
   constructor(
     private readonly productsRepository: ProductsRepository,
     private readonly tagsRepository: TagsRepository,
+    private readonly storageService: StorageService,
+    private readonly mediaCleanupService: MediaCleanupService,
   ) {}
 
   async listPublic(query: ListProductsQuery): Promise<PaginatedResponse<PublicProductResponse>> {
@@ -240,6 +246,75 @@ export class ProductsService {
     );
   }
 
+  async saveFull(id: string, input: SaveProductInput): Promise<AdminProductResponse> {
+    return observeCatalogOperation("product", "update", () =>
+      withSpan(
+        "products.service.saveFull",
+        { "catalog.entity": "product", "catalog.operation": "update" },
+        async () => {
+          const existing = await this.productsRepository.findById(id, false);
+          if (!existing) {
+            throw new NotFoundException("Produto não encontrado.");
+          }
+
+          const nextSlug = input.slug ?? slugify(input.name);
+          if (nextSlug !== existing.slug) {
+            const duplicate = await this.productsRepository.findBySlug(nextSlug, id);
+            if (duplicate) {
+              throw new ConflictException(`Já existe um produto ativo com o slug "${nextSlug}".`);
+            }
+          }
+
+          await this.assertTagsExist(input.tagIds);
+
+          const existingImageIds = new Set(existing.images.map((image) => image.id));
+          for (const image of input.images) {
+            if (image.kind === "existing" && !existingImageIds.has(image.id)) {
+              throw new BadRequestException(
+                "Uma ou mais imagens informadas não pertencem a este produto.",
+              );
+            }
+          }
+
+          const keptImageIds = new Set(
+            input.images.flatMap((image) => (image.kind === "existing" ? [image.id] : [])),
+          );
+          const removedUrls = existing.images
+            .filter((image) => !keptImageIds.has(image.id))
+            .map((image) => image.url);
+
+          const updated = await this.productsRepository.saveFull(id, {
+            name: input.name,
+            slug: nextSlug,
+            description: input.description,
+            priceCents: input.priceCents,
+            active: input.active,
+            internalNote: input.internalNote,
+            sizes: input.sizes,
+            images: input.images,
+            tagIds: input.tagIds,
+          });
+
+          if (removedUrls.length > 0) {
+            await this.mediaCleanupService.discardIfUnused(removedUrls);
+          }
+
+          this.logger.log(
+            {
+              productId: updated.id,
+              slug: updated.slug,
+              sizesCount: updated.sizes.length,
+              imagesCount: updated.images.length,
+              tagsCount: updated.tags.length,
+            },
+            "Produto salvo (dados, tamanhos, imagens e tags)",
+          );
+          return toAdminProductResponse(updated);
+        },
+      ),
+    );
+  }
+
   async softDelete(id: string): Promise<AdminProductResponse> {
     return observeCatalogOperation("product", "delete", () =>
       withSpan(
@@ -379,6 +454,13 @@ export class ProductsService {
         async () => {
           await this.assertProductExists(productId);
 
+          const currentImages = await this.productsRepository.findImages(productId);
+          if (currentImages.length >= MAX_PRODUCT_IMAGES) {
+            throw new BadRequestException(
+              `Um produto pode ter no máximo ${MAX_PRODUCT_IMAGES} imagens.`,
+            );
+          }
+
           const created = await this.productsRepository.createImageAtPosition(productId, input);
           this.logger.log(
             { productId, imageId: created.id, position: created.position },
@@ -469,9 +551,15 @@ export class ProductsService {
             throw new NotFoundException("Imagem não encontrada para este produto.");
           }
 
-          // TODO(storage): ao integrar bucket (S3/R2), remover o arquivo após checar
-          // se `store_settings.featured_image_url` não referencia a mesma URL.
           const deleted = await this.productsRepository.deleteImageAndRecompact(productId, imageId);
+          const stillReferenced = await this.productsRepository.isImageUrlReferencedElsewhere(
+            deleted.url,
+            deleted.id,
+          );
+          if (!stillReferenced) {
+            await this.storageService.deleteObjectByUrlIfManaged(deleted.url);
+          }
+
           this.logger.log(
             { productId, imageId: deleted.id, previousPosition: deleted.position },
             "Imagem do produto removida",
