@@ -32,8 +32,8 @@ export function FeaturedProductHero({ product, image }: FeaturedProductHeroProps
         <span>{ECHO.repeat(3)}</span>
       </div>
 
-      <div className="mx-auto grid max-w-5xl items-center gap-8 px-4 py-12 sm:px-6 sm:py-16 lg:grid-cols-2 lg:gap-12">
-        <div className="flex flex-col items-start gap-4">
+      <div className="mx-auto grid max-w-5xl gap-8 px-4 sm:px-6 lg:grid-cols-2 lg:items-stretch lg:gap-12">
+        <div className="flex flex-col items-start gap-4 pt-12 sm:pt-16 lg:justify-center lg:py-16">
           <h1 className="max-w-xl font-display text-4xl font-black font-soft text-dea-cream sm:text-5xl">
             {product.name}
           </h1>
@@ -48,8 +48,8 @@ export function FeaturedProductHero({ product, image }: FeaturedProductHeroProps
           </div>
         </div>
 
-        <div className="mx-auto w-full max-w-sm lg:max-w-none">
-          <div className="relative aspect-square overflow-hidden rounded-2xl bg-dea-sand shadow-2xl">
+        <div className="relative mx-auto w-full max-w-sm self-stretch lg:mx-0 lg:max-w-none">
+          <div className="relative aspect-square w-full lg:absolute lg:inset-0 lg:aspect-auto">
             {heroImage && (
               <Image
                 src={heroImage.url}
@@ -59,7 +59,7 @@ export function FeaturedProductHero({ product, image }: FeaturedProductHeroProps
                 loading="eager"
                 fetchPriority="high"
                 sizes="(min-width: 1024px) 40vw, 90vw"
-                className="object-contain p-6"
+                className="object-contain object-bottom"
               />
             )}
           </div>

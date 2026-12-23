@@ -106,7 +106,7 @@ export class TagsService {
           const slug = input.slug ?? slugify(input.name);
           const duplicate = await this.tagsRepository.findActiveBySlug(slug);
           if (duplicate) {
-            throw new ConflictException(`Já existe uma tag ativa com o slug "${slug}".`);
+            throw new ConflictException(`Já existe uma tag ativa com o endereço na URL "${slug}".`);
           }
 
           const created = await this.tagsRepository.create({
@@ -137,7 +137,9 @@ export class TagsService {
           if (nextSlug && nextSlug !== existing.slug) {
             const duplicate = await this.tagsRepository.findActiveBySlug(nextSlug, id);
             if (duplicate) {
-              throw new ConflictException(`Já existe uma tag ativa com o slug "${nextSlug}".`);
+              throw new ConflictException(
+                `Já existe uma tag ativa com o endereço na URL "${nextSlug}".`,
+              );
             }
           }
 

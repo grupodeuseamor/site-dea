@@ -156,7 +156,7 @@ export function ProductCreateForm({ tags }: ProductCreateFormProps) {
         </label>
 
         <label className="flex flex-col gap-1 text-sm font-semibold text-dea-ink">
-          Slug (URL)
+          Endereço na URL
           <input
             type="text"
             maxLength={120}

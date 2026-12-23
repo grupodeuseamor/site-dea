@@ -158,9 +158,9 @@ test.describe("rodapé", () => {
       await expect(
         footer.getByText("Evangelização · Amizade · Humildade · Serviço", { exact: true }),
       ).toBeVisible();
-      await expect(footer.getByRole("link", { name: "@grupodeusamor" })).toHaveAttribute(
+      await expect(footer.getByRole("link", { name: "@grupodeuseamor" })).toHaveAttribute(
         "href",
-        "https://www.instagram.com/grupodeusamor/",
+        "https://www.instagram.com/grupodeuseamor/",
       );
     });
   }

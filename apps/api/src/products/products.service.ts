@@ -163,7 +163,9 @@ export class ProductsService {
           const slug = input.slug ?? slugify(input.name);
           const duplicate = await this.productsRepository.findBySlug(slug);
           if (duplicate) {
-            throw new ConflictException(`Já existe um produto ativo com o slug "${slug}".`);
+            throw new ConflictException(
+              `Já existe um produto ativo com o endereço na URL "${slug}".`,
+            );
           }
 
           const tagIds = input.tagIds ?? [];
@@ -218,7 +220,9 @@ export class ProductsService {
           if (nextSlug && nextSlug !== existing.slug) {
             const duplicate = await this.productsRepository.findBySlug(nextSlug, id);
             if (duplicate) {
-              throw new ConflictException(`Já existe um produto ativo com o slug "${nextSlug}".`);
+              throw new ConflictException(
+                `Já existe um produto ativo com o endereço na URL "${nextSlug}".`,
+              );
             }
           }
 
@@ -261,7 +265,9 @@ export class ProductsService {
           if (nextSlug !== existing.slug) {
             const duplicate = await this.productsRepository.findBySlug(nextSlug, id);
             if (duplicate) {
-              throw new ConflictException(`Já existe um produto ativo com o slug "${nextSlug}".`);
+              throw new ConflictException(
+                `Já existe um produto ativo com o endereço na URL "${nextSlug}".`,
+              );
             }
           }
 

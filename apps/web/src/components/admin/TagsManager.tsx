@@ -134,7 +134,7 @@ export function TagsManager({ initialTags }: TagsManagerProps) {
         </label>
 
         <label className="flex flex-1 flex-col gap-1 text-sm font-semibold text-dea-ink">
-          Slug
+          Endereço na URL
           <input
             type="text"
             maxLength={120}
@@ -196,7 +196,7 @@ export function TagsManager({ initialTags }: TagsManagerProps) {
                 </label>
 
                 <label className="flex flex-1 flex-col gap-1 text-xs font-semibold text-dea-muted">
-                  Slug
+                  Endereço na URL
                   <input
                     type="text"
                     disabled={isDeleted}

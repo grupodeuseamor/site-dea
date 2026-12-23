@@ -198,7 +198,7 @@ export function ProductEditManager({
 
   async function handleDeleteProduct() {
     const confirmed = window.confirm(
-      `Remover "${product.name}" da vitrine? O histórico será preservado (soft delete).`,
+      `Remover "${product.name}" da vitrine? O histórico será preservado.`,
     );
     if (!confirmed) return;
 
@@ -258,7 +258,7 @@ export function ProductEditManager({
           </label>
 
           <label className="flex flex-col gap-1 text-sm font-semibold text-dea-ink">
-            Slug (URL)
+            Endereço na URL
             <input
               type="text"
               maxLength={120}

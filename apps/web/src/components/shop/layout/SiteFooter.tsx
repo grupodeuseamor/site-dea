@@ -4,12 +4,12 @@ import { InstagramIcon } from "@/components/icons/InstagramIcon";
 import { Logo } from "@/components/icons/Logo";
 import { GROUP_NAME } from "@/config/site";
 
-const INSTAGRAM_URL = "https://www.instagram.com/grupodeusamor/";
+const INSTAGRAM_URL = "https://www.instagram.com/grupodeuseamor/";
 const VALUES = "Evangelização · Amizade · Humildade · Serviço";
 
 /**
  * Rodapé igual em todas as páginas: foto do grupo no Azul Noite, logo em areia,
- * @grupodeusamor, a linha de valores e os textos do antigo banner da home —
+ * @grupodeuseamor, a linha de valores e os textos do antigo banner da home —
  * sem a etiqueta "Novo lote" e sem o CTA.
  */
 export function SiteFooter() {
@@ -38,7 +38,7 @@ export function SiteFooter() {
             className="flex min-h-11 items-center gap-1 rounded-lg text-sm text-dea-sky outline-none hover:text-dea-cream focus-visible:ring-3 focus-visible:ring-dea-sky/50"
           >
             <InstagramIcon />
-            @grupodeusamor
+            @grupodeuseamor
           </a>
         </div>
 

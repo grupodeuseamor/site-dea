@@ -15,7 +15,7 @@ export const slugSchema = z
   .max(120)
   .regex(
     /^[a-z0-9]+(?:-[a-z0-9]+)*$/,
-    "Slug deve conter apenas letras minúsculas, números e hífens.",
+    "O endereço na URL deve conter apenas letras minúsculas, números e hífens.",
   );
 
 export const slugParamSchema = z.object({

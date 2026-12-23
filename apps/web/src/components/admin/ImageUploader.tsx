@@ -34,6 +34,7 @@ export function ImageUploader({
   disabled = false,
 }: ImageUploaderProps) {
   const inputId = useId();
+  const inputRef = useRef<HTMLInputElement>(null);
   const [error, setError] = useState<string | null>(null);
   const currentImagesRef = useRef(images);
   currentImagesRef.current = images;
@@ -147,6 +148,7 @@ export function ImageUploader({
 
       <div className="flex flex-wrap items-center gap-3">
         <input
+          ref={inputRef}
           id={inputId}
           type="file"
           accept={ACCEPTED_IMAGE_TYPES}
@@ -155,15 +157,15 @@ export function ImageUploader({
           onChange={handleFiles}
           className="sr-only"
         />
-        <Button asChild variant="outline" disabled={disabled || limitReached}>
-          <label htmlFor={inputId} className="cursor-pointer">
-            <Upload aria-hidden="true" />
-            {multiple ? "Escolher imagens" : "Escolher imagem"}
-          </label>
+        <Button
+          type="button"
+          variant="outline"
+          disabled={disabled || limitReached}
+          onClick={() => inputRef.current?.click()}
+        >
+          <Upload aria-hidden="true" />
+          {multiple ? "Escolher imagens" : "Escolher imagem"}
         </Button>
-        {multiple && images.length > 0 && (
-          <span className="text-xs text-dea-muted">A 1ª imagem é usada como capa na vitrine.</span>
-        )}
         {limitReached && (
           <span className="text-xs font-semibold text-dea-muted">
             Limite de {maxImages} imagens atingido.
