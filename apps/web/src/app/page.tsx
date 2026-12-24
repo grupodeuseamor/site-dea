@@ -1,6 +1,9 @@
 import { Suspense } from "react";
-import { CatalogFilters } from "@/components/shop/home/CatalogFilters";
+import { CatalogClearFiltersButton } from "@/components/shop/home/CatalogClearFiltersButton";
+import { CatalogFilterSidebar } from "@/components/shop/home/CatalogFilterSidebar";
 import { CatalogPagination } from "@/components/shop/home/CatalogPagination";
+import { CatalogSearch } from "@/components/shop/home/CatalogSearch";
+import { CatalogToolbar } from "@/components/shop/home/CatalogToolbar";
 import { FeaturedProductHero } from "@/components/shop/home/FeaturedProductHero";
 import { ProductGrid } from "@/components/shop/product/ProductGrid";
 import { ApiErrorState } from "@/components/shop/shared/ApiErrorState";
@@ -55,22 +58,37 @@ function HeroSkeleton() {
 
 function CatalogSkeleton() {
   return (
-    <div role="status" className="flex flex-col gap-6">
+    <div role="status" className="grid gap-6 lg:grid-cols-4 lg:gap-8">
       <span className="sr-only">Carregando produtos…</span>
-      <div className="flex flex-col gap-3 sm:flex-row">
-        <Skeleton className="h-11 flex-1" />
-        <Skeleton className="h-11 w-40" />
-        <Skeleton className="h-11 w-36" />
+      <div className="hidden flex-col gap-4 lg:flex">
+        <Skeleton className="h-8 w-1/2" />
+        <Skeleton className="h-11 w-full" />
+        <Skeleton className="h-6 w-1/3" />
+        <Skeleton className="h-11 w-full" />
+        <Skeleton className="h-6 w-1/3" />
+        <Skeleton className="h-11 w-full" />
+        <Skeleton className="h-11 w-full" />
       </div>
-      <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4">
-        {[0, 1, 2, 3, 4, 5].map((index) => (
-          <li key={index} className="flex flex-col gap-2">
-            <Skeleton className="aspect-square w-full rounded-lg" />
-            <Skeleton className="h-4 w-3/4" />
-            <Skeleton className="h-4 w-1/3" />
-          </li>
-        ))}
-      </ul>
+      <div className="flex flex-col gap-4 lg:col-span-3">
+        <div className="flex flex-col-reverse gap-3 lg:flex-row lg:items-end lg:gap-4">
+          <div className="flex w-full min-w-0 lg:w-auto lg:flex-1">
+            <Skeleton className="h-11 w-full" />
+          </div>
+          <div className="flex flex-wrap items-end justify-end gap-2">
+            <Skeleton className="h-11 w-28 lg:hidden" />
+            <Skeleton className="h-11 w-36" />
+          </div>
+        </div>
+        <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4">
+          {[0, 1, 2, 3, 4, 5].map((index) => (
+            <li key={index} className="flex flex-col gap-2">
+              <Skeleton className="aspect-square w-full rounded-lg" />
+              <Skeleton className="h-4 w-3/4" />
+              <Skeleton className="h-4 w-1/3" />
+            </li>
+          ))}
+        </ul>
+      </div>
     </div>
   );
 }
@@ -102,16 +120,34 @@ async function CatalogSection({ searchParams }: { searchParams: Promise<RawSearc
   }
 
   const tags = tagsResult.ok ? tagsResult.data.items : [];
+  const tagsUnavailable = !tagsResult.ok;
 
   return (
-    <>
-      <CatalogFilters tags={tags} params={params} tagsUnavailable={!tagsResult.ok} />
-      <ProductGrid
-        products={productsResult.data.items}
-        hasActiveFilters={hasActiveCatalogFilters(params)}
-      />
-      <CatalogPagination meta={productsResult.data.meta} params={params} />
-    </>
+    <div className="grid gap-6 lg:grid-cols-4 lg:gap-8">
+      <aside className="hidden lg:col-span-1 lg:block" aria-label="Filtros do catálogo">
+        <div className="rounded-xl border border-dea-line bg-dea-cream p-4 lg:sticky lg:top-20">
+          <div className="mb-4 flex min-h-11 items-center justify-between gap-2">
+            <h2 className="font-display text-xl font-black font-soft text-dea-blue">Filtros</h2>
+            {hasActiveCatalogFilters({ ...params, search: undefined }) && (
+              <CatalogClearFiltersButton params={params} />
+            )}
+          </div>
+          <CatalogFilterSidebar tags={tags} params={params} tagsUnavailable={tagsUnavailable} />
+        </div>
+      </aside>
+
+      <div className="flex min-w-0 flex-col lg:col-span-3">
+        <div className="mb-4 flex flex-col-reverse gap-3 lg:flex-row lg:items-end lg:gap-4">
+          <CatalogSearch params={params} />
+          <CatalogToolbar tags={tags} params={params} tagsUnavailable={tagsUnavailable} />
+        </div>
+        <ProductGrid
+          products={productsResult.data.items}
+          hasActiveFilters={hasActiveCatalogFilters(params)}
+        />
+        <CatalogPagination meta={productsResult.data.meta} params={params} />
+      </div>
+    </div>
   );
 }
 

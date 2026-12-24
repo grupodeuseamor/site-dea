@@ -3,7 +3,9 @@ import { test } from "node:test";
 import { apiGet, buildQueryString, getApiBaseUrl } from "../src/lib/api/client.ts";
 import {
   buildCatalogHref,
+  countActiveCatalogFilters,
   hasActiveCatalogFilters,
+  normalizeCatalogSearchInput,
   parseCatalogSearchParams,
 } from "../src/lib/api/query.ts";
 
@@ -36,7 +38,7 @@ test("buildQueryString omite valores vazios e serializa booleanos", () => {
   );
 });
 
-test("parseCatalogSearchParams valida enums, página e filtros", () => {
+test("parseCatalogSearchParams valida enums, página e filtros múltiplos", () => {
   assert.deepEqual(parseCatalogSearchParams({}), {
     page: 1,
     pageSize: 12,
@@ -48,8 +50,10 @@ test("parseCatalogSearchParams valida enums, página e filtros", () => {
     parseCatalogSearchParams({
       page: "3",
       search: "  terço  ",
-      tag: "devocao",
-      size: "UNICO",
+      tags: ["camisetas, devocao", "camisetas"],
+      sizes: "GG,P,GG",
+      minPriceCents: "1000",
+      maxPriceCents: "6500",
       inStock: "true",
       sortBy: "priceCents",
       sortDir: "desc",
@@ -58,20 +62,45 @@ test("parseCatalogSearchParams valida enums, página e filtros", () => {
       page: 3,
       pageSize: 12,
       search: "terço",
-      tag: "devocao",
-      size: "UNICO",
+      tags: ["camisetas", "devocao"],
+      sizes: ["GG", "P"],
+      minPriceCents: 1000,
+      maxPriceCents: 6500,
       inStock: true,
       sortBy: "priceCents",
       sortDir: "desc",
     },
   );
 
+  // Compatibilidade com os aliases legados `tag` e `size` (singulares).
+  assert.deepEqual(
+    parseCatalogSearchParams({ tag: "devocao", size: "UNICO", tags: "camisetas", sizes: "P" }),
+    {
+      page: 1,
+      pageSize: 12,
+      tags: ["camisetas", "devocao"],
+      sizes: ["P", "UNICO"],
+      sortBy: "name",
+      sortDir: "asc",
+    },
+  );
+
+  // Faixa invertida é ignorada para não gerar erro na API.
+  assert.deepEqual(parseCatalogSearchParams({ minPriceCents: "7000", maxPriceCents: "6500" }), {
+    page: 1,
+    pageSize: 12,
+    sortBy: "name",
+    sortDir: "asc",
+  });
+
   // Valores inválidos caem nos defaults seguros.
   assert.deepEqual(
     parseCatalogSearchParams({
       page: "-2",
-      tag: "INVALID TAG!",
+      tags: "INVALID TAG!",
       size: "XXXL",
+      minPriceCents: "-10",
+      maxPriceCents: "10.5",
       inStock: "false",
       sortBy: "hack",
       sortDir: "sideways",
@@ -85,21 +114,55 @@ test("parseCatalogSearchParams valida enums, página e filtros", () => {
   );
 });
 
-test("hasActiveCatalogFilters e buildCatalogHref preservam e limpam filtros", () => {
+test("normalizeCatalogSearchInput exige ao menos 3 caracteres, contando espaços", () => {
+  assert.equal(normalizeCatalogSearchInput(""), undefined);
+  assert.equal(normalizeCatalogSearchInput("te"), undefined);
+  assert.equal(normalizeCatalogSearchInput("ter"), "ter");
+  assert.equal(normalizeCatalogSearchInput("Ca "), "Ca");
+  assert.equal(normalizeCatalogSearchInput("   "), undefined);
+  assert.equal(normalizeCatalogSearchInput("  terço  "), "terço");
+});
+
+test("hasActiveCatalogFilters, countActiveCatalogFilters e buildCatalogHref preservam e limpam filtros", () => {
   const base = { page: 1, pageSize: 12, sortBy: "name", sortDir: "asc" };
   assert.equal(hasActiveCatalogFilters(base), false);
-  assert.equal(hasActiveCatalogFilters({ ...base, tag: "camisetas" }), true);
+  assert.equal(hasActiveCatalogFilters({ ...base, tags: ["camisetas"] }), true);
+  assert.equal(hasActiveCatalogFilters({ ...base, sizes: ["P"] }), true);
+  assert.equal(hasActiveCatalogFilters({ ...base, minPriceCents: 0 }), true);
+  assert.equal(hasActiveCatalogFilters({ ...base, maxPriceCents: 5000 }), true);
+  assert.equal(hasActiveCatalogFilters({ ...base, inStock: true }), true);
+
+  assert.equal(countActiveCatalogFilters(base), 0);
+  assert.equal(
+    countActiveCatalogFilters({
+      ...base,
+      search: "camiseta",
+      tags: ["camisetas", "devocao"],
+      sizes: ["P"],
+      minPriceCents: 1000,
+      maxPriceCents: 6500,
+      inStock: true,
+    }),
+    6,
+  );
 
   assert.equal(buildCatalogHref(base, {}), "/#produtos");
   assert.equal(
     buildCatalogHref(
-      { ...base, tag: "camisetas" },
+      {
+        ...base,
+        tags: ["camisetas", "devocao"],
+        sizes: ["P"],
+        minPriceCents: 1000,
+        maxPriceCents: 6500,
+        inStock: true,
+      },
       { sortBy: "priceCents", sortDir: "desc", page: 2 },
     ),
-    "/?tag=camisetas&sortBy=priceCents&sortDir=desc&page=2#produtos",
+    "/?tags=camisetas%2Cdevocao&sizes=P&minPriceCents=1000&maxPriceCents=6500&inStock=true&sortBy=priceCents&sortDir=desc&page=2#produtos",
   );
   assert.equal(
-    buildCatalogHref({ ...base, tag: "camisetas", page: 2 }, { tag: undefined, page: 1 }),
+    buildCatalogHref({ ...base, tags: ["camisetas"], page: 2 }, { tags: undefined, page: 1 }),
     "/#produtos",
   );
 });

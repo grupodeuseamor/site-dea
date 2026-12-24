@@ -171,7 +171,7 @@ export function ProductDetails({ product }: ProductDetailsProps) {
               {product.tags.map((tag) => (
                 <Link
                   key={tag.id}
-                  href={`/?tag=${encodeURIComponent(tag.slug)}#produtos`}
+                  href={`/?tags=${encodeURIComponent(tag.slug)}#produtos`}
                   className="rounded-full border border-dea-line bg-dea-cream px-2.5 py-0.5 text-xs font-semibold text-dea-blue outline-none hover:border-dea-blue focus-visible:ring-3 focus-visible:ring-dea-blue/50"
                 >
                   {tag.name}

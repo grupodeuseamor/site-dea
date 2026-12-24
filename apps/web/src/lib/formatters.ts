@@ -8,3 +8,8 @@ const brl = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" 
 export function formatCentsToBRL(cents: number): string {
   return brl.format(cents / 100);
 }
+
+/** Rótulo visível para o enum de tamanho (UNICO → "Único"). */
+export function formatSizeLabel(size: string): string {
+  return size === "UNICO" ? "Único" : size;
+}

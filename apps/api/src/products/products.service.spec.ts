@@ -6,7 +6,11 @@ import type { StorageService } from "../storage/storage.service.js";
 import type { TagsRepository } from "../tags/tags.repository.js";
 import type { ProductWithRelations } from "./products.mapper.js";
 import type { ProductsRepository } from "./products.repository.js";
-import { createProductSchema } from "./products.schema.js";
+import {
+  createProductSchema,
+  listAdminProductsQuerySchema,
+  listProductsQuerySchema,
+} from "./products.schema.js";
 import { ProductsService } from "./products.service.js";
 
 function makeProduct(overrides: Partial<ProductWithRelations> = {}): ProductWithRelations {
@@ -323,5 +327,122 @@ describe("ProductsService", () => {
     });
 
     expect(parsed.success).toBe(false);
+  });
+
+  it("repassa filtros múltiplos de tags, tamanhos e faixa de preço ao repositório", async () => {
+    const { productsRepo, service } = createMocks();
+    vi.mocked(productsRepo.findManyPaginated).mockResolvedValue({ items: [], total: 0 });
+
+    await service.listPublic({
+      page: 2,
+      pageSize: 12,
+      search: "camiseta",
+      tag: "camisetas",
+      tags: ["devocao", "camisetas"],
+      size: ProductSizeType.P,
+      sizes: [ProductSizeType.P, ProductSizeType.M],
+      minPriceCents: 1000,
+      maxPriceCents: 8000,
+      inStock: true,
+      sortBy: "priceCents",
+      sortDir: "desc",
+    });
+
+    expect(productsRepo.findManyPaginated).toHaveBeenCalledWith({
+      page: 2,
+      pageSize: 12,
+      search: "camiseta",
+      tagSlugs: ["devocao", "camisetas"],
+      sizes: [ProductSizeType.P, ProductSizeType.M],
+      inStock: true,
+      minPriceCents: 1000,
+      maxPriceCents: 8000,
+      sortBy: "priceCents",
+      sortDir: "desc",
+      active: true,
+      includeDeleted: false,
+    });
+  });
+
+  it("mantém filtros administrativos no listAdmin e converte os aliases singulares", async () => {
+    const { productsRepo, service } = createMocks();
+    vi.mocked(productsRepo.findManyPaginated).mockResolvedValue({ items: [], total: 0 });
+
+    await service.listAdmin({
+      page: 1,
+      pageSize: 20,
+      tag: "camisetas",
+      size: ProductSizeType.G,
+      active: false,
+      includeDeleted: true,
+      sortBy: "name",
+      sortDir: "asc",
+    });
+
+    expect(productsRepo.findManyPaginated).toHaveBeenCalledWith({
+      page: 1,
+      pageSize: 20,
+      search: undefined,
+      tagSlugs: ["camisetas"],
+      sizes: [ProductSizeType.G],
+      inStock: undefined,
+      minPriceCents: undefined,
+      maxPriceCents: undefined,
+      sortBy: "name",
+      sortDir: "asc",
+      active: false,
+      includeDeleted: true,
+    });
+  });
+});
+
+describe("listProductsQuerySchema", () => {
+  it("normaliza listas separadas por vírgula ou repetidas, deduplica e aplica defaults", () => {
+    const parsed = listProductsQuerySchema.parse({
+      page: "2",
+      tags: "camisetas, devocao,camisetas",
+      sizes: ["P,M", "P"],
+      minPriceCents: "1000",
+      maxPriceCents: "6500",
+    });
+
+    expect(parsed).toMatchObject({
+      page: 2,
+      pageSize: 20,
+      tags: ["camisetas", "devocao"],
+      sizes: ["P", "M"],
+      minPriceCents: 1000,
+      maxPriceCents: 6500,
+      sortBy: "name",
+      sortDir: "asc",
+    });
+  });
+
+  it("mantém compatibilidade com tag e size singulares", () => {
+    const parsed = listProductsQuerySchema.parse({ tag: "camisetas", size: "UNICO" });
+    expect(parsed.tag).toBe("camisetas");
+    expect(parsed.size).toBe("UNICO");
+  });
+
+  it("rejeita faixa de preço invertida, listas inválidas e preços negativos", () => {
+    expect(
+      listProductsQuerySchema.safeParse({ minPriceCents: "7000", maxPriceCents: "6500" }).success,
+    ).toBe(false);
+    expect(listProductsQuerySchema.safeParse({ tags: "Tag Inválida" }).success).toBe(false);
+    expect(listProductsQuerySchema.safeParse({ sizes: "P,XXXL" }).success).toBe(false);
+    expect(listProductsQuerySchema.safeParse({ minPriceCents: "-1" }).success).toBe(false);
+    expect(listProductsQuerySchema.safeParse({ maxPriceCents: "10.5" }).success).toBe(false);
+  });
+
+  it("mantém active e includeDeleted no schema administrativo", () => {
+    const parsed = listAdminProductsQuerySchema.parse({
+      active: "false",
+      includeDeleted: "true",
+      tags: "devocao",
+    });
+
+    expect(parsed.active).toBe(false);
+    expect(parsed.includeDeleted).toBe(true);
+    expect(parsed.tags).toEqual(["devocao"]);
   });
 });

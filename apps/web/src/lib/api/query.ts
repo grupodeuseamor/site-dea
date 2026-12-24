@@ -6,11 +6,65 @@ const VALID_SIZES = new Set<ProductSizeType>(["PP", "P", "M", "G", "GG", "UNICO"
 const VALID_SORT_BY = new Set<ProductSortBy>(["name", "priceCents", "createdAt"]);
 const VALID_SORT_DIR = new Set<SortDir>(["asc", "desc"]);
 const SLUG_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+/** Mesmo limite do campo `Int` (32 bits) do PostgreSQL usado em `price_cents`. */
+export const MAX_PRICE_CENTS = 2_147_483_647;
+
+/** Quantidade mínima de caracteres digitados para aplicar a busca. */
+export const MIN_CATALOG_SEARCH_LENGTH = 3;
+
+/**
+ * Normaliza o texto digitado na busca: exige ao menos 3 caracteres (espaços contam)
+ * e devolve o termo sem espaços nas pontas, ou `undefined` quando a busca não deve ser aplicada.
+ */
+export function normalizeCatalogSearchInput(value: string): string | undefined {
+  if (value.length < MIN_CATALOG_SEARCH_LENGTH) return undefined;
+  const trimmed = value.trim();
+  return trimmed.length > 0 ? trimmed : undefined;
+}
 
 export type RawSearchParams = Record<string, string | string[] | undefined>;
 
 function firstValue(value: string | string[] | undefined): string | undefined {
   return Array.isArray(value) ? value[0] : value;
+}
+
+function splitListValues(value: string | string[] | undefined): string[] {
+  if (value === undefined) return [];
+  const entries = Array.isArray(value) ? value : [value];
+  return entries.flatMap((entry) => entry.split(",")).map((entry) => entry.trim());
+}
+
+function mergeUnique<T>(...lists: Array<readonly T[] | undefined>): T[] | undefined {
+  const merged = [...new Set(lists.flatMap((list) => list ?? []))];
+  return merged.length > 0 ? merged : undefined;
+}
+
+function parseSlugList(value: string | string[] | undefined): string[] | undefined {
+  const slugs: string[] = [];
+  for (const item of splitListValues(value)) {
+    if (item.length >= 2 && item.length <= 120 && SLUG_PATTERN.test(item)) {
+      slugs.push(item);
+    }
+  }
+  return mergeUnique(slugs);
+}
+
+function parseSizeList(value: string | string[] | undefined): ProductSizeType[] | undefined {
+  const sizes: ProductSizeType[] = [];
+  for (const item of splitListValues(value)) {
+    if (VALID_SIZES.has(item as ProductSizeType)) {
+      sizes.push(item as ProductSizeType);
+    }
+  }
+  return mergeUnique(sizes);
+}
+
+function parsePriceCents(value: string | string[] | undefined): number | undefined {
+  const raw = firstValue(value)?.trim();
+  if (!raw || !/^\d+$/.test(raw)) return undefined;
+  const parsed = Number(raw);
+  if (!Number.isSafeInteger(parsed) || parsed < 0 || parsed > MAX_PRICE_CENTS) return undefined;
+  return parsed;
 }
 
 /** Valida e normaliza query params da URL para o contrato de `GET /api/v1/products`. */
@@ -25,14 +79,16 @@ export function parseCatalogSearchParams(
   const rawSearch = firstValue(raw.search)?.trim();
   const search = rawSearch ? rawSearch.slice(0, 120) : undefined;
 
-  const rawTag = firstValue(raw.tag)?.trim();
-  const tag = rawTag && rawTag.length >= 2 && SLUG_PATTERN.test(rawTag) ? rawTag : undefined;
+  // Aceita `tags`/`sizes` (lista) e os aliases legados `tag`/`size` (singular).
+  const tags = mergeUnique(parseSlugList(raw.tags), parseSlugList(raw.tag));
+  const sizes = mergeUnique(parseSizeList(raw.sizes), parseSizeList(raw.size));
 
-  const rawSize = firstValue(raw.size)?.trim();
-  const size =
-    rawSize && VALID_SIZES.has(rawSize as ProductSizeType)
-      ? (rawSize as ProductSizeType)
-      : undefined;
+  let minPriceCents = parsePriceCents(raw.minPriceCents);
+  let maxPriceCents = parsePriceCents(raw.maxPriceCents);
+  if (minPriceCents !== undefined && maxPriceCents !== undefined && minPriceCents > maxPriceCents) {
+    minPriceCents = undefined;
+    maxPriceCents = undefined;
+  }
 
   const rawInStock = firstValue(raw.inStock);
   const inStock = rawInStock === "true" ? true : undefined;
@@ -51,8 +107,10 @@ export function parseCatalogSearchParams(
     page,
     pageSize,
     ...(search ? { search } : {}),
-    ...(tag ? { tag } : {}),
-    ...(size ? { size } : {}),
+    ...(tags ? { tags } : {}),
+    ...(sizes ? { sizes } : {}),
+    ...(minPriceCents !== undefined ? { minPriceCents } : {}),
+    ...(maxPriceCents !== undefined ? { maxPriceCents } : {}),
     ...(inStock ? { inStock } : {}),
     sortBy,
     sortDir,
@@ -61,7 +119,25 @@ export function parseCatalogSearchParams(
 
 /** Indica se há algum filtro ativo além da paginação e ordenação padrão. */
 export function hasActiveCatalogFilters(params: ListProductsParams): boolean {
-  return Boolean(params.search || params.tag || params.size || params.inStock);
+  return Boolean(
+    params.search ||
+      params.tags?.length ||
+      params.sizes?.length ||
+      params.minPriceCents !== undefined ||
+      params.maxPriceCents !== undefined ||
+      params.inStock,
+  );
+}
+
+/** Conta os filtros ativos (cada tag/tamanho conta individualmente) para o badge do botão mobile. */
+export function countActiveCatalogFilters(params: ListProductsParams): number {
+  let count = 0;
+  if (params.search) count += 1;
+  count += params.tags?.length ?? 0;
+  count += params.sizes?.length ?? 0;
+  if (params.minPriceCents !== undefined || params.maxPriceCents !== undefined) count += 1;
+  if (params.inStock) count += 1;
+  return count;
 }
 
 /** Monta a URL da vitrine (`/#produtos`) aplicando um patch parcial sobre os filtros atuais. */
@@ -73,8 +149,10 @@ export function buildCatalogHref(
   const query = new URLSearchParams();
 
   if (next.search) query.set("search", next.search);
-  if (next.tag) query.set("tag", next.tag);
-  if (next.size) query.set("size", next.size);
+  if (next.tags?.length) query.set("tags", next.tags.join(","));
+  if (next.sizes?.length) query.set("sizes", next.sizes.join(","));
+  if (next.minPriceCents !== undefined) query.set("minPriceCents", String(next.minPriceCents));
+  if (next.maxPriceCents !== undefined) query.set("maxPriceCents", String(next.maxPriceCents));
   if (next.inStock) query.set("inStock", "true");
 
   const sortBy = next.sortBy ?? "name";

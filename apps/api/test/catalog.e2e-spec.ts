@@ -86,14 +86,52 @@ describe.skipIf(!runDbE2e)("Catálogo (e2e com PostgreSQL real)", () => {
     image1Id = prodRes.body.images[0].id;
     image2Id = prodRes.body.images[1].id;
 
-    // Endpoint público lista ordenado, filtra por tag e omite internalNote
+    // Endpoint público lista ordenado, filtra por tag/tamanho/estoque e omite internalNote
     const listRes = await request(app.getHttpServer())
       .get("/api/v1/products")
-      .query({ tag: tagSlug, inStock: "true" })
+      .query({ tag: tagSlug, size: "P", inStock: "true" })
       .expect(200);
     expect(listRes.body.items).toHaveLength(1);
     expect(listRes.body.items[0].internalNote).toBeUndefined();
     expect(listRes.body.items[0].sizes.map((s: { size: string }) => s.size)).toEqual(["P", "G"]);
+
+    // Listas múltiplas (OR dentro da categoria, AND entre categorias) + faixa de preço
+    const multiRes = await request(app.getHttpServer())
+      .get("/api/v1/products")
+      .query({
+        tags: `${tagSlug},outra-tag-inexistente`,
+        sizes: "M,P",
+        minPriceCents: "4000",
+        maxPriceCents: "5000",
+        inStock: "true",
+      })
+      .expect(200);
+    expect(multiRes.body.items).toHaveLength(1);
+
+    const emptySizeRes = await request(app.getHttpServer())
+      .get("/api/v1/products")
+      .query({ tags: tagSlug, sizes: "M" })
+      .expect(200);
+    expect(emptySizeRes.body.items).toHaveLength(0);
+
+    const emptyPriceRes = await request(app.getHttpServer())
+      .get("/api/v1/products")
+      .query({ tag: tagSlug, maxPriceCents: "4000" })
+      .expect(200);
+    expect(emptyPriceRes.body.items).toHaveLength(0);
+
+    await request(app.getHttpServer())
+      .get("/api/v1/products")
+      .query({ minPriceCents: "5000", maxPriceCents: "4000" })
+      .expect(400);
+
+    // Listagem administrativa aceita os mesmos filtros e expõe internalNote
+    const adminListRes = await request(app.getHttpServer())
+      .get("/api/v1/admin/products")
+      .query({ tags: tagSlug, sizes: "P", minPriceCents: "4000", maxPriceCents: "5000" })
+      .expect(200);
+    expect(adminListRes.body.items).toHaveLength(1);
+    expect(adminListRes.body.items[0].internalNote).toBe("Nota secreta e2e");
 
     // Reordena imagens em 2 fases
     const reorderRes = await request(app.getHttpServer())

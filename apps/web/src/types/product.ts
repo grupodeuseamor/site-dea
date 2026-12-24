@@ -64,8 +64,12 @@ export interface ListProductsParams {
   page?: number;
   pageSize?: number;
   search?: string;
-  tag?: string;
-  size?: ProductSizeType;
+  /** Slugs de tags/categorias (combinação por OR dentro do filtro). */
+  tags?: string[];
+  /** Tamanhos (combinação por OR dentro do filtro). */
+  sizes?: ProductSizeType[];
+  minPriceCents?: number;
+  maxPriceCents?: number;
   inStock?: boolean;
   sortBy?: ProductSortBy;
   sortDir?: SortDir;

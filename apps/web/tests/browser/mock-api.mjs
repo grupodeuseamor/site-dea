@@ -14,6 +14,20 @@ function sendJson(res, status, payload) {
   res.end(JSON.stringify(payload));
 }
 
+function listParam(searchParams, key) {
+  return searchParams
+    .getAll(key)
+    .flatMap((value) => value.split(","))
+    .map((value) => value.trim())
+    .filter(Boolean);
+}
+
+function optionalIntParam(searchParams, key) {
+  const raw = searchParams.get(key)?.trim();
+  if (!raw || !/^\d+$/.test(raw)) return null;
+  return Number(raw);
+}
+
 function handleListProducts(searchParams, res) {
   const page = Math.max(1, Number.parseInt(searchParams.get("page") ?? "1", 10) || 1);
   const pageSize = Math.min(
@@ -21,8 +35,14 @@ function handleListProducts(searchParams, res) {
     Math.max(1, Number.parseInt(searchParams.get("pageSize") ?? "20", 10) || 20),
   );
   const search = searchParams.get("search")?.trim().toLowerCase();
-  const tag = searchParams.get("tag")?.trim();
-  const size = searchParams.get("size")?.trim();
+  const tagFilters = [
+    ...new Set([...listParam(searchParams, "tags"), ...listParam(searchParams, "tag")]),
+  ];
+  const sizeFilters = [
+    ...new Set([...listParam(searchParams, "sizes"), ...listParam(searchParams, "size")]),
+  ];
+  const minPriceCents = optionalIntParam(searchParams, "minPriceCents");
+  const maxPriceCents = optionalIntParam(searchParams, "maxPriceCents");
   const inStock = searchParams.get("inStock");
   const sortBy = searchParams.get("sortBy") ?? "name";
   const sortDir = searchParams.get("sortDir") ?? "asc";
@@ -36,14 +56,26 @@ function handleListProducts(searchParams, res) {
         product.description.toLowerCase().includes(search),
     );
   }
-  if (tag) {
-    items = items.filter((product) => product.tags.some((item) => item.slug === tag));
+  if (tagFilters.length > 0) {
+    items = items.filter((product) => product.tags.some((item) => tagFilters.includes(item.slug)));
   }
-  if (size) {
-    items = items.filter((product) => product.sizes.some((item) => item.size === size));
+  if (sizeFilters.length > 0) {
+    items = items.filter((product) =>
+      product.sizes.some((item) => sizeFilters.includes(item.size)),
+    );
+  }
+  if (minPriceCents !== null) {
+    items = items.filter((product) => product.priceCents >= minPriceCents);
+  }
+  if (maxPriceCents !== null) {
+    items = items.filter((product) => product.priceCents <= maxPriceCents);
   }
   if (inStock === "true") {
-    items = items.filter((product) => product.sizes.some((item) => item.available));
+    items = items.filter((product) =>
+      product.sizes.some(
+        (item) => item.available && (sizeFilters.length === 0 || sizeFilters.includes(item.size)),
+      ),
+    );
   }
   if (inStock === "false") {
     items = items.filter((product) => !product.sizes.some((item) => item.available));

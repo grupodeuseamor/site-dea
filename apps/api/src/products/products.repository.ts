@@ -14,9 +14,11 @@ export interface FindProductsParams {
   page: number;
   pageSize: number;
   search?: string;
-  tagSlug?: string;
-  size?: ProductSizeType;
+  tagSlugs?: string[];
+  sizes?: ProductSizeType[];
   inStock?: boolean;
+  minPriceCents?: number;
+  maxPriceCents?: number;
   active?: boolean;
   includeDeleted: boolean;
   sortBy: "name" | "priceCents" | "createdAt";
@@ -46,9 +48,24 @@ export class ProductsRepository {
   ): Promise<{ items: ProductWithRelations[]; total: number }> {
     const sizeConditions: Prisma.ProductSizeWhereInput = {
       deletedAt: null,
-      ...(params.size ? { size: params.size } : {}),
+      ...(params.sizes?.length ? { size: { in: params.sizes } } : {}),
       ...(params.inStock === true ? { active: true, stockQuantity: { gt: 0 } } : {}),
     };
+
+    const sizeFilter: {
+      some?: Prisma.ProductSizeWhereInput;
+      none?: Prisma.ProductSizeWhereInput;
+    } = {};
+    if (params.sizes?.length || params.inStock === true) {
+      sizeFilter.some = sizeConditions;
+    }
+    if (params.inStock === false) {
+      sizeFilter.none = {
+        deletedAt: null,
+        active: true,
+        stockQuantity: { gt: 0 },
+      };
+    }
 
     const where: Prisma.ProductWhereInput = {
       ...(params.includeDeleted ? {} : { deletedAt: null }),
@@ -61,12 +78,12 @@ export class ProductsRepository {
             ],
           }
         : {}),
-      ...(params.tagSlug
+      ...(params.tagSlugs?.length
         ? {
             tags: {
               some: {
                 tag: {
-                  slug: params.tagSlug,
+                  slug: { in: params.tagSlugs },
                   deletedAt: null,
                   active: true,
                 },
@@ -74,19 +91,12 @@ export class ProductsRepository {
             },
           }
         : {}),
-      ...(params.size || params.inStock === true
+      ...(sizeFilter.some || sizeFilter.none ? { sizes: sizeFilter } : {}),
+      ...(params.minPriceCents !== undefined || params.maxPriceCents !== undefined
         ? {
-            sizes: { some: sizeConditions },
-          }
-        : {}),
-      ...(params.inStock === false
-        ? {
-            sizes: {
-              none: {
-                deletedAt: null,
-                active: true,
-                stockQuantity: { gt: 0 },
-              },
+            priceCents: {
+              ...(params.minPriceCents !== undefined ? { gte: params.minPriceCents } : {}),
+              ...(params.maxPriceCents !== undefined ? { lte: params.maxPriceCents } : {}),
             },
           }
         : {}),

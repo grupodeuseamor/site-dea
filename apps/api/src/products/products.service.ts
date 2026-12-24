@@ -52,6 +52,22 @@ export class ProductsService {
     private readonly mediaCleanupService: MediaCleanupService,
   ) {}
 
+  private buildListFilters(query: ListProductsQuery | ListAdminProductsQuery) {
+    const tagSlugs = [...new Set([...(query.tags ?? []), ...(query.tag ? [query.tag] : [])])];
+    const sizes = [...new Set([...(query.sizes ?? []), ...(query.size ? [query.size] : [])])];
+
+    return {
+      search: query.search,
+      tagSlugs: tagSlugs.length > 0 ? tagSlugs : undefined,
+      sizes: sizes.length > 0 ? sizes : undefined,
+      inStock: query.inStock,
+      minPriceCents: query.minPriceCents,
+      maxPriceCents: query.maxPriceCents,
+      sortBy: query.sortBy,
+      sortDir: query.sortDir,
+    };
+  }
+
   async listPublic(query: ListProductsQuery): Promise<PaginatedResponse<PublicProductResponse>> {
     return observeCatalogOperation("product", "list", () =>
       withSpan(
@@ -66,14 +82,9 @@ export class ProductsService {
           const { items, total } = await this.productsRepository.findManyPaginated({
             page: query.page,
             pageSize: query.pageSize,
-            search: query.search,
-            tagSlug: query.tag,
-            size: query.size,
-            inStock: query.inStock,
+            ...this.buildListFilters(query),
             active: true,
             includeDeleted: false,
-            sortBy: query.sortBy,
-            sortDir: query.sortDir,
           });
 
           return buildPaginatedResponse(
@@ -117,14 +128,9 @@ export class ProductsService {
           const { items, total } = await this.productsRepository.findManyPaginated({
             page: query.page,
             pageSize: query.pageSize,
-            search: query.search,
-            tagSlug: query.tag,
-            size: query.size,
-            inStock: query.inStock,
+            ...this.buildListFilters(query),
             active: query.active,
             includeDeleted: query.includeDeleted,
-            sortBy: query.sortBy,
-            sortDir: query.sortDir,
           });
 
           return buildPaginatedResponse(

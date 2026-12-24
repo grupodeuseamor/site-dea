@@ -221,25 +221,90 @@ export type SaveProductInput = z.infer<typeof saveProductSchema>;
 export const productSortBySchema = z.enum(["name", "priceCents", "createdAt"]).default("name");
 export const sortDirSchema = z.enum(["asc", "desc"]).default("asc");
 
-export const listProductsQuerySchema = paginationQuerySchema
+function parseListQuery(value: unknown): string[] | undefined {
+  if (value === undefined || value === null) return undefined;
+  const entries = Array.isArray(value) ? value : [value];
+  const items = entries
+    .flatMap((entry) =>
+      typeof entry === "string" ? entry.split(",").map((item) => item.trim()) : [],
+    )
+    .filter(Boolean);
+  return items.length > 0 ? items : undefined;
+}
+
+function parseOptionalNonNegativeIntQuery(value: unknown): number | undefined {
+  if (value === undefined || value === null) return undefined;
+  const first = Array.isArray(value) ? value[0] : value;
+  if (first === undefined || first === null) return undefined;
+  if (typeof first === "string") {
+    const trimmed = first.trim();
+    return trimmed ? Number(trimmed) : undefined;
+  }
+  return typeof first === "number" ? first : undefined;
+}
+
+function uniqueItems<T>(items: T[]): T[] {
+  return [...new Set(items)];
+}
+
+export const tagListQuerySchema = z.preprocess(
+  parseListQuery,
+  z.array(slugSchema).max(30).transform(uniqueItems).optional(),
+);
+
+export const sizeListQuerySchema = z.preprocess(
+  parseListQuery,
+  z.array(productSizeTypeSchema).max(10).transform(uniqueItems).optional(),
+);
+
+const optionalPriceCentsQuerySchema = z.preprocess(
+  parseOptionalNonNegativeIntQuery,
+  // Limite do tipo `Int` (32 bits) usado em `price_cents` no PostgreSQL.
+  z.number().int().min(0).max(2_147_483_647).optional(),
+);
+
+const priceRangeRefinement = {
+  message: "O preço mínimo não pode ser maior que o preço máximo.",
+  path: ["minPriceCents"],
+};
+
+function hasValidPriceRange(query: { minPriceCents?: number; maxPriceCents?: number }): boolean {
+  return (
+    query.minPriceCents === undefined ||
+    query.maxPriceCents === undefined ||
+    query.minPriceCents <= query.maxPriceCents
+  );
+}
+
+const listProductsQueryBaseSchema = paginationQuerySchema
   .extend({
     search: z.string().trim().min(1).max(120).optional(),
     tag: slugSchema.optional(),
+    tags: tagListQuerySchema,
     size: productSizeTypeSchema.optional(),
+    sizes: sizeListQuerySchema,
     inStock: booleanQuerySchema.optional(),
+    minPriceCents: optionalPriceCentsQuerySchema,
+    maxPriceCents: optionalPriceCentsQuerySchema,
     sortBy: productSortBySchema,
     sortDir: sortDirSchema,
   })
   .strict();
 
+export const listProductsQuerySchema = listProductsQueryBaseSchema.refine(
+  hasValidPriceRange,
+  priceRangeRefinement,
+);
+
 export type ListProductsQuery = z.infer<typeof listProductsQuerySchema>;
 
-export const listAdminProductsQuerySchema = listProductsQuerySchema
+export const listAdminProductsQuerySchema = listProductsQueryBaseSchema
   .extend({
     active: booleanQuerySchema.optional(),
     includeDeleted: booleanQuerySchema.default(false),
   })
-  .strict();
+  .strict()
+  .refine(hasValidPriceRange, priceRangeRefinement);
 
 export type ListAdminProductsQuery = z.infer<typeof listAdminProductsQuerySchema>;
 
