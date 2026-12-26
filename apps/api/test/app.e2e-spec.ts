@@ -99,6 +99,11 @@ describe("DEA API (e2e)", () => {
     expect(res.body.paths).toHaveProperty("/api/v1/admin/store-settings");
     expect(res.body.paths).toHaveProperty("/api/v1/admin/uploads/images");
     expect(res.body.paths).toHaveProperty("/api/v1/media/{folder}/{filename}");
+    expect(res.body.paths).toHaveProperty("/api/v1/auth/google");
+    expect(res.body.paths).toHaveProperty("/api/v1/auth/google/callback");
+    expect(res.body.paths).toHaveProperty("/api/v1/auth/me");
+    expect(res.body.paths).toHaveProperty("/api/v1/auth/refresh");
+    expect(res.body.paths).toHaveProperty("/api/v1/auth/logout");
   });
 
   it("GET /api/v1/media rejeita nome de arquivo inválido (RFC 9457)", async () => {

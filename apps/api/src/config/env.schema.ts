@@ -47,6 +47,12 @@ export const envSchema = z
     ENABLE_METRICS_ENDPOINT: booleanEnv,
     RATE_LIMIT_TTL_MS: z.coerce.number().int().positive().default(60_000),
     RATE_LIMIT_LIMIT: z.coerce.number().int().positive().default(100),
+    WEB_APP_URL: optionalNonEmpty,
+    AUTH_SECRET: optionalNonEmpty,
+    AUTH_ACCESS_TTL_SECONDS: z.coerce.number().int().positive().default(86_400),
+    AUTH_REFRESH_TTL_SECONDS: z.coerce.number().int().positive().default(604_800),
+    GOOGLE_CLIENT_ID: optionalNonEmpty,
+    GOOGLE_CLIENT_SECRET: optionalNonEmpty,
     S3_ENDPOINT: optionalNonEmpty,
     S3_REGION: z.string().trim().min(1).default("auto"),
     S3_BUCKET: optionalNonEmpty,
@@ -69,6 +75,40 @@ export const envSchema = z
         code: "custom",
         path: ["CORS_ORIGINS"],
         message: "CORS_ORIGINS é obrigatório quando NODE_ENV=production",
+      });
+    }
+
+    if (data.WEB_APP_URL && !/^https?:\/\//.test(data.WEB_APP_URL)) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["WEB_APP_URL"],
+        message: "WEB_APP_URL deve começar com http:// ou https://",
+      });
+    }
+
+    if (data.AUTH_SECRET && data.AUTH_SECRET.length < 32) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["AUTH_SECRET"],
+        message: "AUTH_SECRET deve ter ao menos 32 caracteres",
+      });
+    }
+
+    const hasGoogleClientId = Boolean(data.GOOGLE_CLIENT_ID);
+    const hasGoogleClientSecret = Boolean(data.GOOGLE_CLIENT_SECRET);
+    if (hasGoogleClientId !== hasGoogleClientSecret) {
+      ctx.addIssue({
+        code: "custom",
+        path: [hasGoogleClientId ? "GOOGLE_CLIENT_SECRET" : "GOOGLE_CLIENT_ID"],
+        message: "GOOGLE_CLIENT_ID e GOOGLE_CLIENT_SECRET devem ser definidos juntos",
+      });
+    }
+
+    if ((hasGoogleClientId || hasGoogleClientSecret) && !data.AUTH_SECRET) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["AUTH_SECRET"],
+        message: "AUTH_SECRET é obrigatório quando um provedor OAuth está configurado",
       });
     }
 
@@ -121,6 +161,7 @@ export const envSchema = z
     ...data,
     PUBLIC_API_URL: data.PUBLIC_API_URL ?? `http://localhost:${data.PORT}`,
     CORS_ORIGINS: data.CORS_ORIGINS.length > 0 ? data.CORS_ORIGINS : ["http://localhost:3000"],
+    WEB_APP_URL: (data.WEB_APP_URL ?? "http://localhost:3000").replace(/\/+$/, ""),
     ENABLE_DOCS: data.ENABLE_DOCS ?? data.NODE_ENV !== "production",
     ENABLE_METRICS_ENDPOINT: data.ENABLE_METRICS_ENDPOINT ?? data.NODE_ENV !== "production",
     OTEL_ENABLED: data.OTEL_ENABLED ?? Boolean(data.OTEL_EXPORTER_OTLP_ENDPOINT),

@@ -2,6 +2,7 @@ import "reflect-metadata";
 import { VersioningType } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 import { NestFactory } from "@nestjs/core";
+import cookieParser from "cookie-parser";
 import helmet from "helmet";
 import { Logger } from "nestjs-pino";
 import { AppModule } from "./app.module.js";
@@ -27,9 +28,11 @@ async function bootstrap(): Promise<void> {
     }),
   );
 
+  app.use(cookieParser());
+
   app.enableCors({
     origin: corsOrigins,
-    credentials: false,
+    credentials: true,
   });
 
   app.setGlobalPrefix("api", {

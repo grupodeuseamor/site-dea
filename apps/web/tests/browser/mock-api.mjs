@@ -9,9 +9,133 @@ const { tags: TAGS, products: PRODUCTS } = JSON.parse(
   fs.readFileSync(path.join(__dirname, "fixtures.json"), "utf8"),
 );
 
-function sendJson(res, status, payload) {
-  res.writeHead(status, { "content-type": "application/json; charset=utf-8" });
+const ALLOWED_ORIGINS = new Set([
+  "http://127.0.0.1:3100",
+  "http://localhost:3100",
+  "http://127.0.0.1:3000",
+  "http://localhost:3000",
+]);
+
+const AUTH_USER = {
+  id: "01940000-0000-7000-8000-000000000001",
+  name: "Maria Silva",
+  role: "CUSTOMER",
+  email: "maria@example.com",
+  avatarUrl: null,
+  phone: "11912345678",
+  address: {
+    postalCode: "01001000",
+    street: "Praça da Sé",
+    number: "100",
+    complement: "Sala 1",
+    neighborhood: "Sé",
+    city: "São Paulo",
+    state: "SP",
+  },
+  providers: [{ provider: "GOOGLE", email: "maria@example.com" }],
+};
+
+function readJsonBody(req) {
+  return new Promise((resolve, reject) => {
+    let raw = "";
+    req.on("data", (chunk) => {
+      raw += chunk;
+    });
+    req.on("end", () => {
+      try {
+        resolve(raw ? JSON.parse(raw) : {});
+      } catch (error) {
+        reject(error);
+      }
+    });
+    req.on("error", reject);
+  });
+}
+
+function validateProfilePayload(body) {
+  const errors = [];
+  if (typeof body?.name !== "string" || body.name.trim().length < 2) {
+    errors.push("O nome deve ter ao menos 2 caracteres.");
+  }
+  if (body?.phone !== null && !/^\d{10,11}$/.test(String(body?.phone ?? ""))) {
+    errors.push("O telefone deve conter DDD e 8 ou 9 dígitos.");
+  }
+  if (body?.address !== null) {
+    const address = body?.address;
+    if (
+      typeof address !== "object" ||
+      !/^\d{8}$/.test(String(address?.postalCode ?? "")) ||
+      typeof address?.street !== "string" ||
+      address.street.trim().length === 0 ||
+      typeof address?.number !== "string" ||
+      address.number.trim().length === 0 ||
+      typeof address?.neighborhood !== "string" ||
+      address.neighborhood.trim().length === 0 ||
+      typeof address?.city !== "string" ||
+      address.city.trim().length === 0 ||
+      !/^[A-Z]{2}$/.test(String(address?.state ?? ""))
+    ) {
+      errors.push("Endereço inválido.");
+    }
+  }
+  return errors;
+}
+
+const VALID_ACCESS_TOKEN = "valid-access-token";
+const VALID_REFRESH_TOKEN_PREFIX = "valid-refresh-token";
+
+function applyCors(req, res) {
+  const origin = req.headers.origin;
+  if (origin && ALLOWED_ORIGINS.has(origin)) {
+    res.setHeader("Access-Control-Allow-Origin", origin);
+    res.setHeader("Access-Control-Allow-Credentials", "true");
+    res.setHeader("Vary", "Origin");
+  }
+}
+
+function sendJson(res, status, payload, extraHeaders = {}) {
+  res.writeHead(status, {
+    "content-type": "application/json; charset=utf-8",
+    ...extraHeaders,
+  });
   res.end(JSON.stringify(payload));
+}
+
+function sendNoContent(res, extraHeaders = {}) {
+  res.writeHead(204, extraHeaders);
+  res.end();
+}
+
+function sendProblem(res, status, title, detail, extraHeaders = {}) {
+  sendJson(
+    res,
+    status,
+    { type: "about:blank", title, status, detail },
+    { "content-type": "application/problem+json; charset=utf-8", ...extraHeaders },
+  );
+}
+
+function parseCookies(req) {
+  const header = req.headers.cookie ?? "";
+  const cookies = {};
+  for (const part of header.split(";")) {
+    const separator = part.indexOf("=");
+    if (separator === -1) continue;
+    const name = part.slice(0, separator).trim();
+    const value = part.slice(separator + 1).trim();
+    if (name) {
+      cookies[name] = decodeURIComponent(value);
+    }
+  }
+  return cookies;
+}
+
+function clearAuthCookies() {
+  return [
+    "dea_access=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0",
+    "dea_refresh=; Path=/api/v1/auth; HttpOnly; SameSite=Lax; Max-Age=0",
+    "dea_oauth_tx=; Path=/api/v1/auth; HttpOnly; SameSite=Lax; Max-Age=0",
+  ];
 }
 
 function listParam(searchParams, key) {
@@ -102,8 +226,103 @@ const server = http.createServer((req, res) => {
   const url = new URL(req.url ?? "/", `http://127.0.0.1:${PORT}`);
   const { pathname, searchParams } = url;
 
+  applyCors(req, res);
+
+  if (req.method === "OPTIONS") {
+    res.writeHead(204, {
+      "access-control-allow-methods": "GET, POST, PATCH, OPTIONS",
+      "access-control-allow-headers": "content-type",
+    });
+    res.end();
+    return;
+  }
+
   if (pathname === "/health/live") {
     sendJson(res, 200, { status: "ok" });
+    return;
+  }
+
+  if (pathname === "/api/v1/auth/me") {
+    if (req.method === "GET") {
+      const cookies = parseCookies(req);
+      if (cookies.dea_access === VALID_ACCESS_TOKEN) {
+        sendJson(res, 200, AUTH_USER);
+        return;
+      }
+      sendProblem(res, 401, "Unauthorized", "Sessão inválida ou expirada.");
+      return;
+    }
+
+    if (req.method === "PATCH") {
+      const cookies = parseCookies(req);
+      if (cookies.dea_access !== VALID_ACCESS_TOKEN) {
+        sendProblem(res, 401, "Unauthorized", "Sessão inválida ou expirada.");
+        return;
+      }
+      readJsonBody(req)
+        .then((body) => {
+          const errors = validateProfilePayload(body);
+          if (errors.length > 0) {
+            sendJson(
+              res,
+              400,
+              {
+                type: "about:blank",
+                title: "Bad Request",
+                status: 400,
+                detail: "Dados de entrada inválidos.",
+                errors,
+              },
+              { "content-type": "application/problem+json; charset=utf-8" },
+            );
+            return;
+          }
+          sendJson(res, 200, {
+            ...AUTH_USER,
+            name: body.name.trim(),
+            phone: body.phone,
+            address: body.address,
+          });
+        })
+        .catch(() => {
+          sendProblem(res, 400, "Bad Request", "JSON inválido.");
+        });
+      return;
+    }
+
+    sendProblem(res, 405, "Method Not Allowed", "Método não permitido.");
+    return;
+  }
+
+  if (pathname === "/api/v1/auth/refresh") {
+    if (req.method !== "POST") {
+      sendProblem(res, 405, "Method Not Allowed", "Método não permitido.");
+      return;
+    }
+    const cookies = parseCookies(req);
+    const refreshToken = cookies.dea_refresh ?? "";
+    if (!refreshToken.startsWith(VALID_REFRESH_TOKEN_PREFIX)) {
+      sendProblem(res, 401, "Unauthorized", "Sessão expirada ou inválida.", {
+        "set-cookie": clearAuthCookies(),
+      });
+      return;
+    }
+    const nextRefreshToken = `${VALID_REFRESH_TOKEN_PREFIX}-${Date.now()}`;
+    sendNoContent(res, {
+      "set-cookie": [
+        `dea_access=${VALID_ACCESS_TOKEN}; Path=/; HttpOnly; SameSite=Lax; Max-Age=3600`,
+        `dea_refresh=${nextRefreshToken}; Path=/api/v1/auth; HttpOnly; SameSite=Lax; Max-Age=7200`,
+      ],
+    });
+    return;
+  }
+
+  if (pathname === "/api/v1/auth/logout") {
+    if (req.method !== "POST") {
+      sendProblem(res, 405, "Method Not Allowed", "Método não permitido.");
+      return;
+    }
+    sendNoContent(res, { "set-cookie": clearAuthCookies() });
     return;
   }
 

@@ -74,8 +74,9 @@ Configure `DATABASE_URL` e descomente `OTEL_EXPORTER_OTLP_ENDPOINT=http://localh
 | Variável | Obrigatória | Uso |
 | --- | --- | --- |
 | `NEXT_PUBLIC_WHATSAPP_NUMBER` | Recomendada | Número que recebe os pedidos do carrinho, só dígitos (DDI + DDD + número), ex.: `5544999701412`. Sem ela, o carrinho esconde o botão "Confirmar pelo WhatsApp" e mostra um aviso. |
+| `NEXT_PUBLIC_API_URL` | Recomendada para login | URL pública da API sem `/api/v1` (ex.: `http://localhost:3001`). Usada pelo navegador para iniciar o login Google e renovar/encerrar a sessão. Sem ela, `/login` mostra aviso de indisponibilidade. |
 
-Na Vercel, configure o **Root Directory** para `apps/web` e cadastre a variável em **Settings → Environment Variables** (Production e Preview). Por ser `NEXT_PUBLIC_`, o valor entra no bundle no build: depois de mudar, faça um novo deploy.
+Na Vercel, configure o **Root Directory** para `apps/web` e cadastre as variáveis em **Settings → Environment Variables** (Production e Preview). Por serem `NEXT_PUBLIC_`, os valores entram no bundle no build: depois de mudar, faça um novo deploy.
 
 #### Backend (`apps/api/.env`)
 
@@ -83,13 +84,25 @@ Na Vercel, configure o **Root Directory** para `apps/web` e cadastre a variável
 | --- | --- | --- |
 | `NODE_ENV` | `development` | Ambiente (`development`, `test`, `production`). |
 | `PORT` | `3001` | Porta HTTP da API NestJS. |
+| `PUBLIC_API_URL` | `http://localhost:3001` | URL pública da API; monta o `redirect_uri` do callback OAuth (`${PUBLIC_API_URL}/api/v1/auth/google/callback`). |
 | `CORS_ORIGINS` | `http://localhost:3000` | Origens permitidas separadas por vírgula (obrigatória em `production`). |
 | `LOG_LEVEL` | `info` | Nível de log do Pino. |
 | `ENABLE_DOCS` | `true` fora de `production` | Controla exposição de `/docs` e `/docs-json`. |
 | `ENABLE_METRICS_ENDPOINT` | `true` fora de `production` | Controla exposição de `/metrics` (Prometheus). |
 | `RATE_LIMIT_TTL_MS` / `RATE_LIMIT_LIMIT` | `60000` / `100` | Janela e limite do rate limit global por IP. |
+| `WEB_APP_URL` | `http://localhost:3000` | URL pública do frontend usada nos redirecionamentos pós-login e de erro. |
+| `AUTH_SECRET` | — (obrigatória com Google) | Segredo aleatório com 32+ caracteres; deriva as chaves do access token e da transação OAuth. |
+| `AUTH_ACCESS_TTL_SECONDS` / `AUTH_REFRESH_TTL_SECONDS` | `86400` / `604800` | Validade do access token (1 dia) e do refresh token em segundos (7 dias absolutos, sem extensão a cada renovação). |
+| `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` | — | Credenciais do cliente Web do Google (definir em par). |
 | `OTEL_SERVICE_NAME` | `dea-api` | Nome do serviço nos traces, métricas e logs OTel. |
 | `OTEL_EXPORTER_OTLP_ENDPOINT` | — | Endpoint OTLP HTTP (ex.: `http://localhost:4318`). |
+
+#### Login com Google em desenvolvimento
+
+1. No Google Cloud Console, crie um cliente OAuth do tipo **Aplicativo da Web** com a URI de redirecionamento `http://localhost:3001/api/v1/auth/google/callback` e cadastre seu Gmail como usuário de teste (tela de consentimento em modo de teste).
+2. Preencha `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` e `AUTH_SECRET` em `apps/api/.env` (e `NEXT_PUBLIC_API_URL=http://localhost:3001` em `apps/web/.env.local`).
+3. Gere um `AUTH_SECRET` com `node -e "console.log(require('node:crypto').randomBytes(48).toString('base64url'))"` e aplique as migrations com `npm run prisma:migrate:deploy --workspace=@dea/api`.
+4. Suba o app (`npm run dev`), acesse `/login` ou clique em **Entrar** no cabeçalho e autentique com a conta de teste.
 
 ### Home e produto em destaque
 

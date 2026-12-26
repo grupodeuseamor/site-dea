@@ -11,6 +11,12 @@ const nextConfig: NextConfig = {
   images: {
     // Default do Next 16 é [75]; 50 é usado na foto de fundo do rodapé.
     qualities: [50, 75],
+    remotePatterns: [
+      {
+        protocol: "https",
+        hostname: "**.googleusercontent.com",
+      },
+    ],
   },
   turbopack: {
     rules: {

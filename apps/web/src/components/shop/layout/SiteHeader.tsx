@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { HandDrawing } from "@/components/decor/HandDrawing";
 import { Logo } from "@/components/icons/Logo";
+import { AccountMenu } from "@/components/shop/layout/AccountMenu";
 import { CartButton } from "@/components/shop/layout/CartButton";
 import { SITE_NAME } from "@/config/site";
 
@@ -37,6 +38,9 @@ export function SiteHeader() {
             <ShieldCheck className="size-5" aria-hidden="true" />
             <span className="hidden sm:inline">Admin</span>
           </Link>
+          <Suspense fallback={<div className="min-h-11 min-w-16" aria-hidden="true" />}>
+            <AccountMenu />
+          </Suspense>
           <Suspense fallback={<div className="min-h-11 min-w-11" aria-hidden="true" />}>
             <CartButton />
           </Suspense>

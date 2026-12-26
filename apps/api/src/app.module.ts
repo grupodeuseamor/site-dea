@@ -6,6 +6,7 @@ import { ThrottlerGuard, ThrottlerModule } from "@nestjs/throttler";
 import { LoggerModule } from "nestjs-pino";
 import { AppController } from "./app.controller.js";
 import { AppService } from "./app.service.js";
+import { AuthModule } from "./auth/auth.module.js";
 import { ProblemDetailsFilter } from "./common/filters/problem-details.filter.js";
 import { type Env, validateEnv } from "./config/env.schema.js";
 import { HealthModule } from "./health/health.module.js";
@@ -15,6 +16,7 @@ import { StorageModule } from "./storage/storage.module.js";
 import { StoreSettingsModule } from "./store-settings/store-settings.module.js";
 import { TagsModule } from "./tags/tags.module.js";
 import { HttpMetricsInterceptor } from "./telemetry/http-metrics.interceptor.js";
+import { serializeRequestForLog } from "./telemetry/http-log-serializers.js";
 
 const SILENT_LOG_PATHS = new Set(["/health/live", "/health/ready", "/metrics"]);
 
@@ -42,8 +44,15 @@ const SILENT_LOG_PATHS = new Set(["/health/live", "/health/ready", "/metrics"]);
               return id;
             },
             redact: {
-              paths: ["req.headers.authorization", "req.headers.cookie"],
+              paths: [
+                "req.headers.authorization",
+                "req.headers.cookie",
+                'res.headers["set-cookie"]',
+              ],
               remove: true,
+            },
+            serializers: {
+              req: serializeRequestForLog,
             },
             autoLogging: {
               ignore: (req) => {
@@ -81,6 +90,7 @@ const SILENT_LOG_PATHS = new Set(["/health/live", "/health/ready", "/metrics"]);
     }),
     PrismaModule,
     HealthModule,
+    AuthModule,
     StorageModule,
     TagsModule,
     ProductsModule,

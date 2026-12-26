@@ -12,7 +12,7 @@
 
 # testing
 **/coverage/
-apps/web/test-results/
+test-results/
 apps/web/playwright-report/
 
 # next.js
