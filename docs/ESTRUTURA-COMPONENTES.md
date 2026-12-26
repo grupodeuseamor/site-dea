@@ -35,5 +35,5 @@ types/                product.ts e cart.ts
 - **Server Component por padrão**; `"use client"` só onde há estado ou evento.
 - **Dinheiro em centavos**; só `formatCentsToBRL` converte para texto.
 - **Estado do carrinho só no `CartProvider`**; nada lê o `localStorage` direto.
-- **Pauta de 32px no carrinho:** `ON_LINE` (`shop/cart/notebook.ts`) e o passo de `--ruled` no `globals.css` precisam continuar iguais.
+- **Pauta de 32px no carrinho e no perfil (leitura):** no perfil, alturas e espaços são múltiplos de 32px. No carrinho, `ON_LINE` (`shop/cart/notebook.ts`) e o passo de `--ruled` no `globals.css` precisam continuar iguais.
 - Módulos de `lib/` importados pelos testes em `node:test` usam imports relativos com extensão `.ts`.

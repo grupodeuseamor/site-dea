@@ -59,6 +59,7 @@ As fontes estão pré-carregadas no Next.js sem layout shift:
 - `.bg-caderno-grid`: Fundo de caderno quadriculado.
 - `.stamp-seal`: Carimbo circular em estilo selo com traço vermelho.
 - `shadow-polaroid` / `shadow-paper`: Sombras de fotografia impressa e de papel colado.
+- `.bg-paper-crumpled`: Papel amassado, fundo de todas as páginas, aplicado uma única vez no `layout.tsx`.
 - `.paper-sheet`: Folha solta com a margem vermelha, sem pauta.
 - `.bg-photo-fade`: Degradê Azul Noite para texto sobre foto.
 - Peças em `apps/web/src/components/decor/`: `Polaroid`, `PriceSeal`, `Pin`, `EchoWords`, `WashiTape` e `HandDrawing` (só traços do tema; para ícones, use `lucide-react`).
@@ -192,7 +193,7 @@ As variáveis semânticas do shadcn (`--primary`, `--background`...) estão mape
 | `text-destructive` | `dea-heart` |
 | `ring-ring` (foco) | `dea-blue` |
 
-Fora de `ui/`, continue usando as classes `dea-*` normalmente. Primitivas instaladas hoje em `src/components/ui/`: **`button`**, **`sheet`** e **`skeleton`**.
+Fora de `ui/`, continue usando as classes `dea-*` normalmente. Primitivas instaladas hoje em `src/components/ui/`: **`button`**, **`select`**, **`sheet`** e **`skeleton`**.
 
 > **Nota de estilo:** o CLI `init` usou o preset `radix-nova` (`components.json` → `"style": "radix-nova"`), que gera componentes com `radix-ui` unificado, pacote `cn` e ícones `lucide-react`.
 

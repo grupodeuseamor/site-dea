@@ -1,7 +1,15 @@
 "use client";
 
 import { Plus, Trash2 } from "lucide-react";
+import { useId } from "react";
 import { Button } from "@/components/ui/button";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { formatSizeLabel } from "@/lib/formatters";
 import { PRODUCT_SIZE_TYPES, type ProductSizeType } from "@/types/product";
 
@@ -17,6 +25,7 @@ interface SizeMatrixEditorProps {
 }
 
 export function SizeMatrixEditor({ sizes, onChange }: SizeMatrixEditorProps) {
+  const fieldId = useId();
   const usedSizes = new Set(sizes.map((item) => item.size));
   const availableToAdd = PRODUCT_SIZE_TYPES.filter((size) => !usedSizes.has(size));
 
@@ -56,26 +65,35 @@ export function SizeMatrixEditor({ sizes, onChange }: SizeMatrixEditorProps) {
             key={row.size}
             className="flex flex-wrap items-center gap-3 rounded-lg border border-dea-line bg-dea-paper p-3"
           >
-            <label className="flex flex-col gap-1 text-xs font-semibold text-dea-muted">
-              Tamanho
-              <select
-                value={row.size}
-                onChange={(event) =>
-                  updateRow(index, { size: event.target.value as ProductSizeType })
-                }
-                className="min-h-11 rounded-lg border border-dea-line bg-dea-cream px-3 text-sm font-semibold text-dea-ink outline-none focus-visible:border-dea-blue focus-visible:ring-3 focus-visible:ring-dea-blue/30"
+            <div className="flex flex-col gap-1">
+              <label
+                htmlFor={`${fieldId}-${index}`}
+                className="text-xs font-semibold text-dea-muted"
               >
-                {PRODUCT_SIZE_TYPES.map((option) => (
-                  <option
-                    key={option}
-                    value={option}
-                    disabled={option !== row.size && usedSizes.has(option)}
-                  >
-                    {formatSizeLabel(option)}
-                  </option>
-                ))}
-              </select>
-            </label>
+                Tamanho
+              </label>
+              <Select
+                value={row.size}
+                onValueChange={(value) => {
+                  if (value) updateRow(index, { size: value as ProductSizeType });
+                }}
+              >
+                <SelectTrigger id={`${fieldId}-${index}`} className="w-28 font-semibold">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {PRODUCT_SIZE_TYPES.map((option) => (
+                    <SelectItem
+                      key={option}
+                      value={option}
+                      disabled={option !== row.size && usedSizes.has(option)}
+                    >
+                      {formatSizeLabel(option)}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
 
             <label className="flex flex-col gap-1 text-xs font-semibold text-dea-muted">
               Estoque

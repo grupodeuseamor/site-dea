@@ -6,6 +6,13 @@ import { useState } from "react";
 import { discardUploadedImagesAction, updateStoreSettingsAction } from "@/app/admin/actions";
 import { ImageUploader } from "@/components/admin/ImageUploader";
 import { Button } from "@/components/ui/button";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { type DraftImage, revokeDraftPreview } from "@/lib/admin/image-drafts";
 import { uploadImageFile } from "@/lib/admin/uploads";
 import type { AdminProduct, AdminStoreSettings } from "@/types/product";
@@ -14,6 +21,9 @@ interface StoreSettingsFormProps {
   initialSettings: AdminStoreSettings;
   products: AdminProduct[];
 }
+
+// O Radix não aceita item com valor vazio; este representa "sem destaque".
+const NO_PRODUCT = "none";
 
 export function StoreSettingsForm({ initialSettings, products }: StoreSettingsFormProps) {
   const router = useRouter();
@@ -107,25 +117,41 @@ export function StoreSettingsForm({ initialSettings, products }: StoreSettingsFo
       onSubmit={handleSubmit}
       className="flex flex-col gap-6 rounded-xl border border-dea-sand bg-dea-cream p-4 shadow-sm sm:p-6"
     >
-      <label className="flex flex-col gap-1 text-sm font-semibold text-dea-ink">
-        Produto em destaque na home
-        <select
-          value={featuredProductId}
-          onChange={(event) => setFeaturedProductId(event.target.value)}
-          className="min-h-11 rounded-lg border border-dea-line bg-dea-paper px-3 font-normal outline-none focus-visible:border-dea-blue focus-visible:ring-3 focus-visible:ring-dea-blue/30"
+      <div className="flex flex-col gap-1">
+        <label htmlFor="featured-product" className="text-sm font-semibold text-dea-ink">
+          Produto em destaque na home
+        </label>
+        <Select
+          value={
+            activeProducts.some((product) => product.id === featuredProductId)
+              ? featuredProductId
+              : NO_PRODUCT
+          }
+          onValueChange={(value) => {
+            if (value) setFeaturedProductId(value === NO_PRODUCT ? "" : value);
+          }}
         >
-          <option value="">Nenhum (exibir banner institucional)</option>
-          {activeProducts.map((product) => (
-            <option key={product.id} value={product.id}>
-              {product.name}
-            </option>
-          ))}
-        </select>
-        <span className="text-xs font-normal text-dea-muted">
+          <SelectTrigger
+            id="featured-product"
+            aria-describedby="featured-product-help"
+            className="w-full"
+          >
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value={NO_PRODUCT}>Nenhum (exibir banner institucional)</SelectItem>
+            {activeProducts.map((product) => (
+              <SelectItem key={product.id} value={product.id}>
+                {product.name}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+        <span id="featured-product-help" className="text-xs text-dea-muted">
           Se o produto ficar inativo ou sem estoque, a vitrine volta automaticamente ao banner
           institucional.
         </span>
-      </label>
+      </div>
 
       <div className="border-t border-dea-line pt-5">
         <ImageUploader

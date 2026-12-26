@@ -7,6 +7,13 @@ import { CatalogClearFiltersButton } from "@/components/shop/home/CatalogClearFi
 import { CatalogFilterSidebar } from "@/components/shop/home/CatalogFilterSidebar";
 import { Button } from "@/components/ui/button";
 import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
   Sheet,
   SheetContent,
   SheetDescription,
@@ -42,9 +49,6 @@ const SORT_OPTIONS: Array<{
   { value: "createdAt:desc", label: "Mais recentes", sortBy: "createdAt", sortDir: "desc" },
 ];
 
-const selectClasses =
-  "min-h-11 rounded-xl border border-dea-blue/30 bg-dea-cream px-3 text-sm text-dea-ink outline-none focus-visible:border-dea-blue focus-visible:ring-3 focus-visible:ring-dea-blue/30";
-
 export function CatalogToolbar({ tags, params, tagsUnavailable = false }: CatalogToolbarProps) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
@@ -53,8 +57,8 @@ export function CatalogToolbar({ tags, params, tagsUnavailable = false }: Catalo
   const hasActiveFilters = hasActiveCatalogFilters({ ...params, search: undefined });
   const currentSort = `${params.sortBy ?? "name"}:${params.sortDir ?? "asc"}`;
 
-  function handleSortChange(event: React.ChangeEvent<HTMLSelectElement>) {
-    const option = SORT_OPTIONS.find((item) => item.value === event.target.value);
+  function handleSortChange(value: string) {
+    const option = SORT_OPTIONS.find((item) => item.value === value);
     if (!option) return;
     const href = buildCatalogHref(params, {
       sortBy: option.sortBy,
@@ -114,18 +118,18 @@ export function CatalogToolbar({ tags, params, tagsUnavailable = false }: Catalo
         {hasActiveFilters && <CatalogClearFiltersButton params={params} />}
       </div>
 
-      <select
-        aria-label="Ordenar por"
-        value={currentSort}
-        onChange={handleSortChange}
-        className={cn(selectClasses, "ml-auto")}
-      >
-        {SORT_OPTIONS.map((option) => (
-          <option key={option.value} value={option.value}>
-            {option.label}
-          </option>
-        ))}
-      </select>
+      <Select value={currentSort} onValueChange={handleSortChange}>
+        <SelectTrigger aria-label="Ordenar por" className="ml-auto">
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent align="end">
+          {SORT_OPTIONS.map((option) => (
+            <SelectItem key={option.value} value={option.value}>
+              {option.label}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
     </div>
   );
 }

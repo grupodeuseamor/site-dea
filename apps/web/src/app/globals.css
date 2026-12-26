@@ -129,6 +129,12 @@
   }
 }
 
+/* Papel amassado: fundo de mural das páginas, entre o header e o footer. */
+.bg-paper-crumpled {
+  background-color: var(--m-paper);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='420' height='420'%3E%3Cfilter id='c'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.011' numOctaves='4' seed='7' stitchTiles='stitch'/%3E%3CfeDiffuseLighting lighting-color='%23F6F2E7' surfaceScale='2.4'%3E%3CfeDistantLight azimuth='225' elevation='58'/%3E%3C/feDiffuseLighting%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23c)'/%3E%3C/svg%3E");
+}
+
 /* Folha solta: papel creme com a margem vermelha do caderno, sem pauta. */
 .paper-sheet {
   background-color: var(--m-cream);

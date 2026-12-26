@@ -4,6 +4,13 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { ApiErrorState } from "@/components/shop/shared/ApiErrorState";
 import { Button } from "@/components/ui/button";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { listAdminProducts } from "@/lib/api/admin";
 import { firstValue } from "@/lib/api/query";
@@ -80,18 +87,24 @@ async function AdminProductsList({
           />
         </label>
 
-        <label className="flex flex-col gap-1 text-xs font-semibold text-dea-muted">
-          Status
-          <select
+        <div className="flex flex-col gap-1">
+          <label htmlFor="admin-status" className="text-xs font-semibold text-dea-muted">
+            Status
+          </label>
+          <Select
             name="active"
-            defaultValue={activeParam ?? ""}
-            className="min-h-11 rounded-lg border border-dea-line bg-dea-paper px-3 text-sm font-normal text-dea-ink outline-none focus-visible:border-dea-blue focus-visible:ring-3 focus-visible:ring-dea-blue/30"
+            defaultValue={activeParam === "true" || activeParam === "false" ? activeParam : "all"}
           >
-            <option value="">Todos</option>
-            <option value="true">Ativos</option>
-            <option value="false">Inativos</option>
-          </select>
-        </label>
+            <SelectTrigger id="admin-status" className="sm:w-32">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">Todos</SelectItem>
+              <SelectItem value="true">Ativos</SelectItem>
+              <SelectItem value="false">Inativos</SelectItem>
+            </SelectContent>
+          </Select>
+        </div>
 
         <label className="inline-flex min-h-11 cursor-pointer items-center gap-2 text-sm text-dea-ink">
           <input

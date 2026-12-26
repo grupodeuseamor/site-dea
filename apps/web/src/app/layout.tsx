@@ -60,7 +60,7 @@ export default function RootLayout({
           <CartProvider>
             <div className="flex min-h-screen flex-col">
               <SiteHeader />
-              <div className="flex-1">{children}</div>
+              <div className="flex-1 bg-paper-crumpled">{children}</div>
               <SiteFooter />
             </div>
           </CartProvider>

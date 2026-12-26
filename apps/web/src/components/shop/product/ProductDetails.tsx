@@ -176,7 +176,7 @@ export function ProductDetails({ product }: ProductDetailsProps) {
                 <Link
                   key={tag.id}
                   href={`/?tags=${encodeURIComponent(tag.slug)}#produtos`}
-                  className="rounded-full border border-transparent bg-dea-sand px-3 py-1 text-sm font-semibold text-dea-blue outline-none hover:border-dea-blue focus-visible:ring-3 focus-visible:ring-dea-blue/50"
+                  className="rounded-full border border-dea-blue/40 bg-dea-cream px-3 py-1 text-sm font-semibold text-dea-blue outline-none hover:border-dea-blue focus-visible:ring-3 focus-visible:ring-dea-blue/50"
                 >
                   {tag.name}
                 </Link>
@@ -215,7 +215,7 @@ export function ProductDetails({ product }: ProductDetailsProps) {
                       "min-h-11 min-w-11 cursor-pointer rounded-full border px-4 font-semibold outline-none transition-colors focus-visible:ring-3 focus-visible:ring-dea-blue/50",
                       selected
                         ? "border-dea-blue bg-dea-blue text-dea-cream"
-                        : "border-transparent bg-dea-sand text-dea-blue hover:border-dea-blue",
+                        : "border-dea-blue/40 bg-dea-cream text-dea-blue hover:border-dea-blue",
                       !sizeOption.available &&
                         "cursor-not-allowed text-dea-muted line-through opacity-60",
                     )}

@@ -81,7 +81,7 @@ test.describe("tela de perfil", () => {
     await expect(page.getByLabel("Complemento (opcional)")).toHaveValue("Sala 1");
     await expect(page.getByLabel("Bairro")).toHaveValue("Sé");
     await expect(page.getByLabel("Cidade")).toHaveValue("São Paulo");
-    await expect(page.getByLabel("UF")).toHaveValue("SP");
+    await expect(page.getByLabel("UF")).toHaveText("SP");
 
     await expect(page.getByRole("region", { name: "Provedores vinculados" })).toHaveCount(0);
     await expect(page.getByRole("button", { name: "Encerrar sessão", exact: true })).toHaveCount(0);
@@ -121,7 +121,8 @@ test.describe("tela de perfil", () => {
     await page.getByLabel("Complemento (opcional)").fill("");
     await page.getByLabel("Bairro").fill("Centro");
     await page.getByLabel("Cidade").fill("Rio de Janeiro");
-    await page.getByLabel("UF").selectOption("RJ");
+    await page.getByLabel("UF").click();
+    await page.getByRole("option", { name: "RJ", exact: true }).click();
 
     const patchRequest = page.waitForRequest(
       (request) => request.url() === `${API_ORIGIN}/api/v1/auth/me` && request.method() === "PATCH",
@@ -172,14 +173,15 @@ test.describe("tela de perfil", () => {
     await expect(page.getByLabel("Número")).toHaveValue("100");
     await expect(page.getByLabel("Complemento (opcional)")).toHaveValue("Sala 1");
     await expect(page.getByLabel("Bairro")).toHaveValue("Sé");
-    await expect(page.getByLabel("UF")).toHaveValue("SP");
+    await expect(page.getByLabel("UF")).toHaveText("SP");
     await expect(page.getByLabel("Cidade")).toHaveValue("São Paulo");
 
     await page.getByLabel("Logradouro").fill("");
     await page.getByLabel("Número").fill("");
     await page.getByLabel("Complemento (opcional)").fill("");
     await page.getByLabel("Bairro").fill("");
-    await page.getByLabel("UF").selectOption("");
+    await page.getByLabel("UF").click();
+    await page.getByRole("option", { name: "Selecione", exact: true }).click();
     await page.getByLabel("Cidade").fill("");
 
     const patchRequest = page.waitForRequest(
@@ -285,7 +287,7 @@ test.describe("tela de perfil", () => {
     await expect(page.getByLabel("Complemento (opcional)")).toHaveValue("Bloco B");
     await expect(page.getByLabel("Bairro")).toHaveValue("Centro");
     await expect(page.getByLabel("Cidade")).toHaveValue("Rio de Janeiro");
-    await expect(page.getByLabel("UF")).toHaveValue("RJ");
+    await expect(page.getByLabel("UF")).toHaveText("RJ");
     await expect(page.getByLabel("Número")).toHaveValue("100");
   });
 
@@ -323,7 +325,7 @@ test.describe("tela de perfil", () => {
     await expect(page.getByLabel("Complemento (opcional)")).toHaveValue("Bloco B");
     await expect(page.getByLabel("Bairro")).toHaveValue("Centro");
     await expect(page.getByLabel("Cidade")).toHaveValue("Rio de Janeiro");
-    await expect(page.getByLabel("UF")).toHaveValue("RJ");
+    await expect(page.getByLabel("UF")).toHaveText("RJ");
     await expect(page.getByLabel("Número")).toHaveValue("100");
 
     await page.getByLabel("Logradouro").fill("Avenida Rio Branco, ajustado");

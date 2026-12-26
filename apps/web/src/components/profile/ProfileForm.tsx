@@ -4,12 +4,22 @@ import { CheckCircle2, CircleAlert, Loader2 } from "lucide-react";
 import { type FormEvent, useEffect, useRef, useState } from "react";
 import { useAuth } from "@/components/providers/AuthProvider";
 import { Button } from "@/components/ui/button";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import type { AuthUser, UpdateProfileInput, UserAddress } from "@/lib/auth";
 import { BRAZILIAN_STATE_CODES, digitsOnly, formatPhone, formatPostalCode } from "@/lib/br-format";
 import { applyCepAddress, fetchAddressByPostalCode } from "@/lib/cep";
 
 const inputClassName =
   "min-h-11 w-full rounded-lg border border-dea-line bg-dea-paper px-3 text-base text-dea-ink outline-none transition-colors placeholder:text-dea-muted focus-visible:border-dea-blue focus-visible:ring-3 focus-visible:ring-dea-blue/30 disabled:cursor-not-allowed disabled:opacity-60";
+
+// O Radix não aceita item com valor vazio; este representa "nenhuma UF".
+const NO_STATE = "none";
 
 type CepStatus = "idle" | "loading" | "found" | "not_found" | "unavailable";
 
@@ -382,22 +392,28 @@ export function ProfileForm({ user, onCancel, onSaved }: ProfileFormProps) {
           </Field>
 
           <Field id="perfil-uf" label="UF">
-            <select
-              id="perfil-uf"
+            <Select
               name="state"
               autoComplete="address-level1"
-              value={state}
+              value={state || NO_STATE}
               disabled={isCepLoading}
-              onChange={(event) => setState(event.target.value)}
-              className={inputClassName}
+              onValueChange={(value) => {
+                // O Radix pode emitir "" quando o valor muda por código (CEP); ignore.
+                if (value) setState(value === NO_STATE ? "" : value);
+              }}
             >
-              <option value="">Selecione</option>
-              {BRAZILIAN_STATE_CODES.map((code) => (
-                <option key={code} value={code}>
-                  {code}
-                </option>
-              ))}
-            </select>
+              <SelectTrigger id="perfil-uf" className="w-full text-base">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value={NO_STATE}>Selecione</SelectItem>
+                {BRAZILIAN_STATE_CODES.map((code) => (
+                  <SelectItem key={code} value={code}>
+                    {code}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
           </Field>
 
           <Field id="perfil-cidade" label="Cidade" className="sm:col-span-2">
