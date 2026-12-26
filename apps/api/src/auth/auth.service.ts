@@ -3,7 +3,7 @@ import { ConfigService } from "@nestjs/config";
 import { isPrismaErrorCode } from "../common/prisma/prisma-error.js";
 import type { Env } from "../config/env.schema.js";
 import { AuthProvider, type User } from "../generated/prisma/client.js";
-import { observeAuthOperation, type AuthMetricProvider } from "../telemetry/auth-metrics.js";
+import { type AuthMetricProvider, observeAuthOperation } from "../telemetry/auth-metrics.js";
 import { withSpan } from "../telemetry/telemetry.js";
 import { AuthFlowError } from "./auth.errors.js";
 import { toAuthUserResponse } from "./auth.mapper.js";
@@ -16,8 +16,8 @@ import {
   issueAccessToken,
   verifyAccessToken,
 } from "./auth.tokens.js";
-import { OAuthProviderRegistry } from "./oauth/oauth-provider.registry.js";
 import type { OAuthProvider, OAuthUserProfile } from "./oauth/oauth-provider.js";
+import { OAuthProviderRegistry } from "./oauth/oauth-provider.registry.js";
 import { decryptOAuthTransaction, encryptOAuthTransaction } from "./oauth/oauth-transaction.js";
 
 export interface StartLoginResult {
@@ -393,6 +393,10 @@ export class AuthService {
       throw new AuthFlowError("erro_inesperado");
     }
     return secret;
+  }
+
+  authenticateAccessToken(accessToken: string | undefined): Promise<UserWithOAuthAccounts> {
+    return this.authenticate(accessToken);
   }
 
   private async authenticate(accessToken: string | undefined): Promise<UserWithOAuthAccounts> {

@@ -1,17 +1,22 @@
 import "reflect-metadata";
 import { type INestApplication, VersioningType } from "@nestjs/common";
 import { Test } from "@nestjs/testing";
+import cookieParser from "cookie-parser";
 import helmet from "helmet";
 import request from "supertest";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { AppModule } from "../src/app.module.js";
+import { issueAccessToken } from "../src/auth/auth.tokens.js";
+import { UserRole } from "../src/generated/prisma/client.js";
 import { PrismaService } from "../src/prisma/prisma.service.js";
 import { resetTestDatabase } from "./helpers/test-db.js";
 
 const runDbE2e = process.env.RUN_DB_E2E === "true";
+const SECRET = "test-auth-secret-com-pelo-menos-32-caracteres";
 
 describe.skipIf(!runDbE2e)("Catálogo (e2e com PostgreSQL real)", () => {
   let app: INestApplication;
+  let adminCookie: string;
   let tagId: string;
   let productId: string;
   let sizeId: string;
@@ -36,6 +41,7 @@ describe.skipIf(!runDbE2e)("Catálogo (e2e com PostgreSQL real)", () => {
 
     app = moduleRef.createNestApplication();
     app.use(helmet({ contentSecurityPolicy: false }));
+    app.use(cookieParser());
     app.setGlobalPrefix("api", { exclude: ["health/{*path}", "metrics"] });
     app.enableVersioning({ type: VersioningType.URI, defaultVersion: "1" });
     await app.init();
@@ -50,12 +56,24 @@ describe.skipIf(!runDbE2e)("Catálogo (e2e com PostgreSQL real)", () => {
 
   beforeEach(async () => {
     await resetTestDatabase(app.get(PrismaService));
+    const prisma = app.get(PrismaService);
+    const admin = await prisma.user.create({
+      data: { name: "Admin Catálogo E2E", role: UserRole.ADMIN },
+    });
+    const token = await issueAccessToken({
+      userId: admin.id,
+      sessionId: "01940000-0000-7000-8000-0000000000cc",
+      secret: SECRET,
+      ttlSeconds: 3600,
+    });
+    adminCookie = `dea_access=${token}`;
   });
 
   it("executa fluxo completo de tag -> produto -> tamanhos -> imagens -> reorder -> store-settings -> soft delete", async () => {
     // Cria tag
     const tagRes = await request(app.getHttpServer())
       .post("/api/v1/admin/tags")
+      .set("Cookie", adminCookie)
       .send({ name: `Tag E2E ${uniqueSuffix}`, slug: tagSlug })
       .expect(201);
     tagId = tagRes.body.id;
@@ -63,6 +81,7 @@ describe.skipIf(!runDbE2e)("Catálogo (e2e com PostgreSQL real)", () => {
     // Cria produto com 2 tamanhos e 2 imagens
     const prodRes = await request(app.getHttpServer())
       .post("/api/v1/admin/products")
+      .set("Cookie", adminCookie)
       .send({
         name: `Produto E2E ${uniqueSuffix}`,
         slug: productSlug,
@@ -128,6 +147,7 @@ describe.skipIf(!runDbE2e)("Catálogo (e2e com PostgreSQL real)", () => {
     // Listagem administrativa aceita os mesmos filtros e expõe internalNote
     const adminListRes = await request(app.getHttpServer())
       .get("/api/v1/admin/products")
+      .set("Cookie", adminCookie)
       .query({ tags: tagSlug, sizes: "P", minPriceCents: "4000", maxPriceCents: "5000" })
       .expect(200);
     expect(adminListRes.body.items).toHaveLength(1);
@@ -136,6 +156,7 @@ describe.skipIf(!runDbE2e)("Catálogo (e2e com PostgreSQL real)", () => {
     // Reordena imagens em 2 fases
     const reorderRes = await request(app.getHttpServer())
       .put(`/api/v1/admin/products/${productId}/images/reorder`)
+      .set("Cookie", adminCookie)
       .send({ imageIds: [image2Id, image1Id] })
       .expect(200);
     expect(reorderRes.body[0].id).toBe(image2Id);
@@ -144,6 +165,7 @@ describe.skipIf(!runDbE2e)("Catálogo (e2e com PostgreSQL real)", () => {
     // Atualiza store-settings com fallback para position=1
     await request(app.getHttpServer())
       .put("/api/v1/admin/store-settings")
+      .set("Cookie", adminCookie)
       .send({ featuredProductId: productId, featuredImageUrl: null, featuredImageAlt: null })
       .expect(200);
 
@@ -154,16 +176,24 @@ describe.skipIf(!runDbE2e)("Catálogo (e2e com PostgreSQL real)", () => {
     // Exclui imagem fisicamente e recompacta
     await request(app.getHttpServer())
       .delete(`/api/v1/admin/products/${productId}/images/${image2Id}`)
+      .set("Cookie", adminCookie)
       .expect(200);
 
     // Soft delete de tamanho
     await request(app.getHttpServer())
       .delete(`/api/v1/admin/products/${productId}/sizes/${sizeId}`)
+      .set("Cookie", adminCookie)
       .expect(200);
 
     // Soft delete de produto e tag
-    await request(app.getHttpServer()).delete(`/api/v1/admin/products/${productId}`).expect(200);
-    await request(app.getHttpServer()).delete(`/api/v1/admin/tags/${tagId}`).expect(200);
+    await request(app.getHttpServer())
+      .delete(`/api/v1/admin/products/${productId}`)
+      .set("Cookie", adminCookie)
+      .expect(200);
+    await request(app.getHttpServer())
+      .delete(`/api/v1/admin/tags/${tagId}`)
+      .set("Cookie", adminCookie)
+      .expect(200);
 
     await request(app.getHttpServer()).get(`/api/v1/products/${productSlug}`).expect(404);
   });

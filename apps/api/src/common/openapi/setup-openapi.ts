@@ -1,6 +1,7 @@
 import type { INestApplication } from "@nestjs/common";
 import { DocumentBuilder, SwaggerModule } from "@nestjs/swagger";
 import { z } from "zod";
+import { ACCESS_COOKIE_NAME } from "../../auth/auth.constants.js";
 
 export interface OpenApiOptions {
   enabled: boolean;
@@ -20,6 +21,7 @@ export function setupOpenApi(app: INestApplication, options: OpenApiOptions): vo
     .setTitle("DEA API")
     .setDescription("API do Grupo de Jovens Deus é Amor")
     .setVersion(options.version)
+    .addCookieAuth(ACCESS_COOKIE_NAME)
     .build();
 
   const document = SwaggerModule.createDocument(app, config);

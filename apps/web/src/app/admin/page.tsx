@@ -209,6 +209,8 @@ async function AdminProductsList({
   );
 }
 
+export const instant = false;
+
 export default function AdminProductsPage({ searchParams }: AdminProductsPageProps) {
   return (
     <div className="flex flex-col gap-5">

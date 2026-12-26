@@ -19,6 +19,8 @@ async function StoreSettingsSection() {
   );
 }
 
+export const instant = false;
+
 export default function AdminHighlightPage() {
   return (
     <div className="flex flex-col gap-5">

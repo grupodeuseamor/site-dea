@@ -1,12 +1,49 @@
 import "reflect-metadata";
 import { type INestApplication, VersioningType } from "@nestjs/common";
 import { Test } from "@nestjs/testing";
+import cookieParser from "cookie-parser";
 import helmet from "helmet";
 import request from "supertest";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { AppModule } from "../src/app.module.js";
+import { issueAccessToken } from "../src/auth/auth.tokens.js";
 import { setupOpenApi } from "../src/common/openapi/setup-openapi.js";
+import { UserRole } from "../src/generated/prisma/client.js";
 import { PrismaService } from "../src/prisma/prisma.service.js";
+
+const SECRET = "test-auth-secret-com-pelo-menos-32-caracteres";
+const ADMIN_USER_ID = "01940000-0000-7000-8000-000000000099";
+
+function makeAuthUser(role: UserRole) {
+  const now = new Date("2026-12-25T12:00:00.000Z");
+  return {
+    id: ADMIN_USER_ID,
+    name: "Admin E2E",
+    role,
+    avatarUrl: null,
+    phone: null,
+    addressPostalCode: null,
+    addressStreet: null,
+    addressNumber: null,
+    addressComplement: null,
+    addressNeighborhood: null,
+    addressCity: null,
+    addressState: null,
+    createdAt: now,
+    updatedAt: now,
+    oauthAccounts: [],
+  };
+}
+
+async function accessCookie(): Promise<string> {
+  const token = await issueAccessToken({
+    userId: ADMIN_USER_ID,
+    sessionId: "01940000-0000-7000-8000-0000000000aa",
+    secret: SECRET,
+    ttlSeconds: 3600,
+  });
+  return `dea_access=${token}`;
+}
 
 describe("DEA API (e2e)", () => {
   let app: INestApplication;
@@ -15,6 +52,9 @@ describe("DEA API (e2e)", () => {
     $connect: vi.fn().mockResolvedValue(undefined),
     $disconnect: vi.fn().mockResolvedValue(undefined),
     ping: vi.fn().mockResolvedValue(undefined),
+    user: {
+      findUnique: vi.fn(),
+    },
   };
 
   beforeAll(async () => {
@@ -32,6 +72,7 @@ describe("DEA API (e2e)", () => {
 
     app = moduleRef.createNestApplication();
     app.use(helmet({ contentSecurityPolicy: false }));
+    app.use(cookieParser());
     app.setGlobalPrefix("api", { exclude: ["health/{*path}", "metrics"] });
     app.enableVersioning({ type: VersioningType.URI, defaultVersion: "1" });
     setupOpenApi(app, { enabled: true, version: "0.1.0" });
@@ -66,9 +107,36 @@ describe("DEA API (e2e)", () => {
     expect(res.headers["x-request-id"]).toBe("test-req-123");
   });
 
-  it("rejeita payload inválido em POST /api/v1/admin/products (RFC 9457)", async () => {
+  it("rejeita POST /api/v1/admin/products sem sessão (401)", async () => {
     const res = await request(app.getHttpServer())
       .post("/api/v1/admin/products")
+      .send({ name: "Produto sem tamanho", description: "Desc", priceCents: 1000, sizes: [] })
+      .expect(401);
+
+    expect(res.headers["content-type"]).toContain("application/problem+json");
+    expect(res.body).toMatchObject({ status: 401 });
+    expect(prismaMock.user.findUnique).not.toHaveBeenCalled();
+  });
+
+  it("rejeita POST /api/v1/admin/products de usuário CUSTOMER (403)", async () => {
+    prismaMock.user.findUnique.mockResolvedValue(makeAuthUser(UserRole.CUSTOMER));
+
+    const res = await request(app.getHttpServer())
+      .post("/api/v1/admin/products")
+      .set("Cookie", await accessCookie())
+      .send({ name: "Produto sem tamanho", description: "Desc", priceCents: 1000, sizes: [] })
+      .expect(403);
+
+    expect(res.headers["content-type"]).toContain("application/problem+json");
+    expect(res.body).toMatchObject({ status: 403 });
+  });
+
+  it("rejeita payload inválido em POST /api/v1/admin/products (RFC 9457)", async () => {
+    prismaMock.user.findUnique.mockResolvedValue(makeAuthUser(UserRole.ADMIN));
+
+    const res = await request(app.getHttpServer())
+      .post("/api/v1/admin/products")
+      .set("Cookie", await accessCookie())
       .send({ name: "Produto sem tamanho", description: "Desc", priceCents: 1000, sizes: [] })
       .expect(400);
 

@@ -12,6 +12,8 @@ async function TagsSection() {
   return <TagsManager initialTags={result.data.items} />;
 }
 
+export const instant = false;
+
 export default function AdminTagsPage() {
   return (
     <div className="flex flex-col gap-5">

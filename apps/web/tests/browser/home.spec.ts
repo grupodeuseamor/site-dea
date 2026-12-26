@@ -292,15 +292,14 @@ test.describe("grade e filtros do catálogo", () => {
     );
   });
 
-  test("tem a âncora da grade, botão provisório Admin e não quebra o layout mobile em 320px", async ({
+  test("tem a âncora da grade, sem link Admin para visitante e não quebra o layout mobile em 320px", async ({
     page,
   }) => {
     await page.setViewportSize({ width: 320, height: 800 });
     await page.goto("/");
     await expect(page.locator("#produtos")).toBeVisible();
-    await expect(
-      page.getByRole("link", { name: "Área administrativa (acesso provisório)" }),
-    ).toHaveAttribute("href", "/admin");
+    await expect(page.getByRole("link", { name: "Entrar", exact: true })).toBeVisible();
+    await expect(page.getByRole("link", { name: "Área administrativa" })).toHaveCount(0);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
       true,
     );

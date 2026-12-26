@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { getApiBaseUrl } from "@/lib/api/client";
+import { ACCESS_COOKIE_NAME, readAccessTokenFromCookieHeader } from "@/lib/api/session";
 
 /**
  * Proxy server-side para upload multipart de imagens.
@@ -33,9 +34,13 @@ export async function POST(request: Request): Promise<Response> {
     outgoingForm.set("folder", folder);
   }
 
+  const accessToken = readAccessTokenFromCookieHeader(request.headers.get("cookie"));
+  const headers = accessToken ? { Cookie: `${ACCESS_COOKIE_NAME}=${accessToken}` } : undefined;
+
   try {
     const response = await fetch(`${baseUrl}/admin/uploads/images`, {
       method: "POST",
+      headers,
       body: outgoingForm,
       cache: "no-store",
       signal: AbortSignal.timeout(30_000),

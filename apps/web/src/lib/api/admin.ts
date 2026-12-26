@@ -1,5 +1,11 @@
 import { connection } from "next/server";
-import { type ApiResult, apiRequest, buildQueryString } from "@/lib/api/client";
+import {
+  type ApiRequestOptions,
+  type ApiResult,
+  apiRequest,
+  buildQueryString,
+} from "@/lib/api/client";
+import { accessCookieHeader, requireAdmin } from "@/lib/api/session";
 import type {
   AdminProduct,
   AdminStoreSettings,
@@ -8,6 +14,17 @@ import type {
   ListAdminTagsParams,
   PaginatedResponse,
 } from "@/types/product";
+
+async function adminRequest<T>(
+  path: string,
+  options: ApiRequestOptions = {},
+): Promise<ApiResult<T>> {
+  await requireAdmin();
+  return apiRequest<T>(path, {
+    ...options,
+    cookie: await accessCookieHeader(),
+  });
+}
 
 export async function listAdminProducts(
   params: ListAdminProductsParams = {},
@@ -28,7 +45,7 @@ export async function listAdminProducts(
     sortDir: params.sortDir,
   });
 
-  return apiRequest<PaginatedResponse<AdminProduct>>(`/admin/products${query}`, {
+  return adminRequest<PaginatedResponse<AdminProduct>>(`/admin/products${query}`, {
     method: "GET",
     cache: "no-store",
   });
@@ -36,7 +53,7 @@ export async function listAdminProducts(
 
 export async function getAdminProductById(id: string): Promise<ApiResult<AdminProduct>> {
   await connection();
-  return apiRequest<AdminProduct>(`/admin/products/${encodeURIComponent(id)}`, {
+  return adminRequest<AdminProduct>(`/admin/products/${encodeURIComponent(id)}`, {
     method: "GET",
     cache: "no-store",
   });
@@ -54,7 +71,7 @@ export async function listAdminTags(
     includeDeleted: params.includeDeleted,
   });
 
-  return apiRequest<PaginatedResponse<AdminTag>>(`/admin/tags${query}`, {
+  return adminRequest<PaginatedResponse<AdminTag>>(`/admin/tags${query}`, {
     method: "GET",
     cache: "no-store",
   });
@@ -62,7 +79,7 @@ export async function listAdminTags(
 
 export async function getAdminStoreSettings(): Promise<ApiResult<AdminStoreSettings>> {
   await connection();
-  return apiRequest<AdminStoreSettings>("/admin/store-settings", {
+  return adminRequest<AdminStoreSettings>("/admin/store-settings", {
     method: "GET",
     cache: "no-store",
   });

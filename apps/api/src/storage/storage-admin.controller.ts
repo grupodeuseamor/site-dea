@@ -5,18 +5,26 @@ import {
   HttpCode,
   Post,
   UploadedFile,
+  UseGuards,
   UseInterceptors,
 } from "@nestjs/common";
 import { FileInterceptor } from "@nestjs/platform-express";
 import {
   ApiBody,
   ApiConsumes,
+  ApiCookieAuth,
   ApiCreatedResponse,
+  ApiForbiddenResponse,
   ApiOkResponse,
   ApiOperation,
   ApiTags,
+  ApiUnauthorizedResponse,
 } from "@nestjs/swagger";
+import { Roles } from "../auth/roles.decorator.js";
+import { RolesGuard } from "../auth/roles.guard.js";
+import { SessionAuthGuard } from "../auth/session-auth.guard.js";
 import { toOpenApiSchema } from "../common/openapi/setup-openapi.js";
+import { UserRole } from "../generated/prisma/client.js";
 import { MediaCleanupService } from "./media-cleanup.service.js";
 import {
   type CleanupUploadedImagesInput,
@@ -28,7 +36,12 @@ import {
 import { StorageService, type UploadedFileLike } from "./storage.service.js";
 
 @ApiTags("Admin · Uploads")
+@ApiCookieAuth()
+@ApiUnauthorizedResponse({ description: "Sessão ausente, inválida ou expirada" })
+@ApiForbiddenResponse({ description: "Usuário sem permissão de administrador" })
 @Controller("admin/uploads")
+@UseGuards(SessionAuthGuard, RolesGuard)
+@Roles(UserRole.ADMIN)
 export class StorageAdminController {
   constructor(
     private readonly storageService: StorageService,

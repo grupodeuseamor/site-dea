@@ -82,6 +82,7 @@ function validateProfilePayload(body) {
 }
 
 const VALID_ACCESS_TOKEN = "valid-access-token";
+const ADMIN_ACCESS_TOKEN = "admin-access-token";
 const VALID_REFRESH_TOKEN_PREFIX = "valid-refresh-token";
 
 function applyCors(req, res) {
@@ -249,6 +250,10 @@ const server = http.createServer((req, res) => {
         sendJson(res, 200, AUTH_USER);
         return;
       }
+      if (cookies.dea_access === ADMIN_ACCESS_TOKEN) {
+        sendJson(res, 200, { ...AUTH_USER, role: "ADMIN" });
+        return;
+      }
       sendProblem(res, 401, "Unauthorized", "Sessão inválida ou expirada.");
       return;
     }
@@ -323,6 +328,20 @@ const server = http.createServer((req, res) => {
       return;
     }
     sendNoContent(res, { "set-cookie": clearAuthCookies() });
+    return;
+  }
+
+  if (pathname === "/api/v1/admin/products" && req.method === "GET") {
+    const token = parseCookies(req).dea_access;
+    if (token === VALID_ACCESS_TOKEN) {
+      sendProblem(res, 403, "Forbidden", "Acesso restrito a administradores.");
+      return;
+    }
+    if (token !== ADMIN_ACCESS_TOKEN) {
+      sendProblem(res, 401, "Unauthorized", "Sessão inválida ou expirada.");
+      return;
+    }
+    sendJson(res, 200, { items: [], meta: { page: 1, pageSize: 20, total: 0, totalPages: 0 } });
     return;
   }
 

@@ -66,6 +66,8 @@ export interface ApiRequestOptions extends ApiGetOptions {
   method?: "GET" | "POST" | "PATCH" | "PUT" | "DELETE";
   body?: unknown;
   cache?: RequestCache;
+  /** Header `Cookie` já montado (por exemplo `dea_access=...`). */
+  cookie?: string;
 }
 
 async function parseProblemDetails(
@@ -172,6 +174,9 @@ export async function apiRequest<T>(
   const timeoutMs = options.timeoutMs ?? DEFAULT_TIMEOUT_MS;
 
   const headers: Record<string, string> = { Accept: "application/json" };
+  if (options.cookie) {
+    headers.Cookie = options.cookie;
+  }
   let serializedBody: string | undefined;
   if (options.body !== undefined) {
     headers["Content-Type"] = "application/json";

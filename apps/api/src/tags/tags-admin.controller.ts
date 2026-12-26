@@ -1,7 +1,29 @@
-import { Body, Controller, Delete, Get, Param, Patch, Post, Query } from "@nestjs/common";
-import { ApiCreatedResponse, ApiOkResponse, ApiOperation, ApiTags } from "@nestjs/swagger";
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  Param,
+  Patch,
+  Post,
+  Query,
+  UseGuards,
+} from "@nestjs/common";
+import {
+  ApiCookieAuth,
+  ApiCreatedResponse,
+  ApiForbiddenResponse,
+  ApiOkResponse,
+  ApiOperation,
+  ApiTags,
+  ApiUnauthorizedResponse,
+} from "@nestjs/swagger";
+import { Roles } from "../auth/roles.decorator.js";
+import { RolesGuard } from "../auth/roles.guard.js";
+import { SessionAuthGuard } from "../auth/session-auth.guard.js";
 import { toOpenApiSchema } from "../common/openapi/setup-openapi.js";
 import { type UuidParam, uuidParamSchema } from "../common/validation/common.schema.js";
+import { UserRole } from "../generated/prisma/client.js";
 import {
   adminTagResponseSchema,
   type CreateTagInput,
@@ -15,7 +37,12 @@ import {
 import { TagsService } from "./tags.service.js";
 
 @ApiTags("Admin · Tags")
+@ApiCookieAuth()
+@ApiUnauthorizedResponse({ description: "Sessão ausente, inválida ou expirada" })
+@ApiForbiddenResponse({ description: "Usuário sem permissão de administrador" })
 @Controller("admin/tags")
+@UseGuards(SessionAuthGuard, RolesGuard)
+@Roles(UserRole.ADMIN)
 export class TagsAdminController {
   constructor(private readonly tagsService: TagsService) {}
 

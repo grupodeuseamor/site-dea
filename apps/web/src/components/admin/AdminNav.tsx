@@ -33,9 +33,6 @@ export function AdminNav() {
     <div className="flex flex-col gap-3 border-b border-dea-line pb-4 sm:flex-row sm:items-center sm:justify-between">
       <div className="flex flex-wrap items-center gap-2">
         <span className="font-display text-2xl font-black font-soft text-dea-blue">Admin</span>
-        <span className="rounded-sm bg-dea-heart/10 px-2 py-0.5 text-xs font-semibold text-dea-heart">
-          Acesso provisório (sem login)
-        </span>
       </div>
 
       <nav aria-label="Navegação administrativa" className="flex flex-wrap items-center gap-2">

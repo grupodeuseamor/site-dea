@@ -1,6 +1,17 @@
-import { Body, Controller, Get, Put } from "@nestjs/common";
-import { ApiOkResponse, ApiOperation, ApiTags } from "@nestjs/swagger";
+import { Body, Controller, Get, Put, UseGuards } from "@nestjs/common";
+import {
+  ApiCookieAuth,
+  ApiForbiddenResponse,
+  ApiOkResponse,
+  ApiOperation,
+  ApiTags,
+  ApiUnauthorizedResponse,
+} from "@nestjs/swagger";
+import { Roles } from "../auth/roles.decorator.js";
+import { RolesGuard } from "../auth/roles.guard.js";
+import { SessionAuthGuard } from "../auth/session-auth.guard.js";
 import { toOpenApiSchema } from "../common/openapi/setup-openapi.js";
+import { UserRole } from "../generated/prisma/client.js";
 import {
   adminStoreSettingsResponseSchema,
   type UpdateStoreSettingsInput,
@@ -9,7 +20,12 @@ import {
 import { StoreSettingsService } from "./store-settings.service.js";
 
 @ApiTags("Admin · Store Settings")
+@ApiCookieAuth()
+@ApiUnauthorizedResponse({ description: "Sessão ausente, inválida ou expirada" })
+@ApiForbiddenResponse({ description: "Usuário sem permissão de administrador" })
 @Controller("admin/store-settings")
+@UseGuards(SessionAuthGuard, RolesGuard)
+@Roles(UserRole.ADMIN)
 export class StoreSettingsAdminController {
   constructor(private readonly storeSettingsService: StoreSettingsService) {}
 

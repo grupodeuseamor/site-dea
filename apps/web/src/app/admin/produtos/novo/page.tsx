@@ -14,6 +14,8 @@ async function CreateFormSection() {
   return <ProductCreateForm tags={tagsResult.data.items} />;
 }
 
+export const instant = false;
+
 export default function AdminNewProductPage() {
   return (
     <div className="flex flex-col gap-5">

@@ -3,10 +3,12 @@ import { AuthController } from "./auth.controller.js";
 import { AuthRepository } from "./auth.repository.js";
 import { AuthService } from "./auth.service.js";
 import { OAuthProviderRegistry } from "./oauth/oauth-provider.registry.js";
+import { RolesGuard } from "./roles.guard.js";
+import { SessionAuthGuard } from "./session-auth.guard.js";
 
 @Module({
   controllers: [AuthController],
-  providers: [AuthRepository, AuthService, OAuthProviderRegistry],
-  exports: [AuthService],
+  providers: [AuthRepository, AuthService, OAuthProviderRegistry, SessionAuthGuard, RolesGuard],
+  exports: [AuthService, SessionAuthGuard, RolesGuard],
 })
 export class AuthModule {}

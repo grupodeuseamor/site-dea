@@ -1,8 +1,31 @@
-import { Body, Controller, Delete, Get, Param, Patch, Post, Put, Query } from "@nestjs/common";
-import { ApiCreatedResponse, ApiOkResponse, ApiOperation, ApiTags } from "@nestjs/swagger";
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  Param,
+  Patch,
+  Post,
+  Put,
+  Query,
+  UseGuards,
+} from "@nestjs/common";
+import {
+  ApiCookieAuth,
+  ApiCreatedResponse,
+  ApiForbiddenResponse,
+  ApiOkResponse,
+  ApiOperation,
+  ApiTags,
+  ApiUnauthorizedResponse,
+} from "@nestjs/swagger";
 import { z } from "zod";
+import { Roles } from "../auth/roles.decorator.js";
+import { RolesGuard } from "../auth/roles.guard.js";
+import { SessionAuthGuard } from "../auth/session-auth.guard.js";
 import { toOpenApiSchema } from "../common/openapi/setup-openapi.js";
 import { type UuidParam, uuidParamSchema } from "../common/validation/common.schema.js";
+import { UserRole } from "../generated/prisma/client.js";
 import {
   adminProductImageResponseSchema,
   adminProductResponseSchema,
@@ -38,7 +61,12 @@ import {
 import { ProductsService } from "./products.service.js";
 
 @ApiTags("Admin · Products")
+@ApiCookieAuth()
+@ApiUnauthorizedResponse({ description: "Sessão ausente, inválida ou expirada" })
+@ApiForbiddenResponse({ description: "Usuário sem permissão de administrador" })
 @Controller("admin/products")
+@UseGuards(SessionAuthGuard, RolesGuard)
+@Roles(UserRole.ADMIN)
 export class ProductsAdminController {
   constructor(private readonly productsService: ProductsService) {}
 
