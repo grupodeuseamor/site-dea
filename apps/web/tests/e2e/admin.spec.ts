@@ -1,7 +1,6 @@
-import { type BrowserContext, expect, test } from "@playwright/test";
+import { expect, test } from "@playwright/test";
+import { ADMIN_ACCESS_TOKEN, CUSTOMER_ACCESS_TOKEN, signIn } from "./helpers";
 
-const CUSTOMER_ACCESS_TOKEN = "valid-access-token";
-const ADMIN_ACCESS_TOKEN = "admin-access-token";
 const ADMIN_PATHS = [
   "/admin",
   "/admin/destaque",
@@ -9,19 +8,6 @@ const ADMIN_PATHS = [
   "/admin/produtos/novo",
   "/admin/produtos/qualquer-id",
 ];
-
-async function signIn(context: BrowserContext, token: string) {
-  await context.addCookies([
-    {
-      name: "dea_access",
-      value: token,
-      domain: "127.0.0.1",
-      path: "/",
-      httpOnly: true,
-      sameSite: "Lax",
-    },
-  ]);
-}
 
 test.describe("controle de acesso admin", () => {
   test("visitante em /admin é redirecionado para a home", async ({ page }) => {
@@ -52,5 +38,31 @@ test.describe("controle de acesso admin", () => {
     await expect(page).toHaveURL("/admin");
     await expect(page.getByRole("heading", { level: 1, name: "Produtos" })).toBeVisible();
     await expect(page.getByText("Nenhum produto encontrado.")).toBeVisible();
+  });
+});
+
+test.describe("cadastro e edição de produto", () => {
+  test("cria um produto e salva as alterações em seguida", async ({ page, context }) => {
+    await signIn(context, ADMIN_ACCESS_TOKEN);
+    await page.goto("/admin/produtos/novo");
+
+    await page.getByLabel("Nome do produto").fill("Boné Deus é Amor");
+    await expect(page.getByLabel("Endereço na URL")).toHaveValue("bone-deus-e-amor");
+    await page.getByLabel("Preço (R$)").fill("45,00");
+    await page.getByLabel("Descrição").fill("Boné azul bordado.");
+    await page.getByRole("button", { name: "Camisetas", exact: true }).click();
+    await page.getByRole("button", { name: "Cadastrar produto" }).click();
+
+    await expect(page).toHaveURL(/\/admin\/produtos\/[0-9a-f-]+\?criado=1$/);
+    await expect(page.getByText("Produto cadastrado com sucesso!")).toBeVisible();
+
+    // O Next mantém a tela anterior oculta no DOM; `getByRole` considera só o que está visível.
+    const price = page.getByRole("textbox", { name: "Preço (R$)" });
+    await price.fill("49,90");
+    await page.getByRole("button", { name: /Salvar/ }).click();
+
+    await expect(page.getByText("Alterações salvas!")).toBeVisible();
+    await page.reload();
+    await expect(price).toHaveValue("49,90");
   });
 });

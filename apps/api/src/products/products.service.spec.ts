@@ -1,8 +1,7 @@
-import { BadRequestException, ConflictException } from "@nestjs/common";
+import { ConflictException } from "@nestjs/common";
 import { describe, expect, it, vi } from "vitest";
 import { ProductSizeType } from "../generated/prisma/client.js";
 import type { MediaCleanupService } from "../storage/media-cleanup.service.js";
-import type { StorageService } from "../storage/storage.service.js";
 import type { TagsRepository } from "../tags/tags.repository.js";
 import type { ProductWithRelations } from "./products.mapper.js";
 import type { ProductsRepository } from "./products.repository.js";
@@ -10,6 +9,7 @@ import {
   createProductSchema,
   listAdminProductsQuerySchema,
   listProductsQuerySchema,
+  saveProductSchema,
 } from "./products.schema.js";
 import { ProductsService } from "./products.service.js";
 
@@ -90,33 +90,13 @@ function createMocks() {
     findBySlug: vi.fn(),
     findById: vi.fn(),
     create: vi.fn(),
-    update: vi.fn(),
     softDelete: vi.fn(),
-    findSizeByProductAndType: vi.fn(),
-    findSizeById: vi.fn(),
-    countNonDeletedSizes: vi.fn(),
-    createSize: vi.fn(),
-    restoreSize: vi.fn(),
-    updateSize: vi.fn(),
-    softDeleteSize: vi.fn(),
-    findImages: vi.fn(),
-    findImageById: vi.fn(),
-    createImageAtPosition: vi.fn(),
-    updateImage: vi.fn(),
-    reorderImages: vi.fn(),
-    deleteImageAndRecompact: vi.fn(),
-    isImageUrlReferencedElsewhere: vi.fn().mockResolvedValue(false),
-    replaceTags: vi.fn(),
     saveFull: vi.fn(),
   } as unknown as ProductsRepository;
 
   const tagsRepo = {
     findByIds: vi.fn().mockResolvedValue([]),
   } as unknown as TagsRepository;
-
-  const storageService = {
-    deleteObjectByUrlIfManaged: vi.fn().mockResolvedValue(true),
-  } as unknown as StorageService;
 
   const mediaCleanupService = {
     discardIfUnused: vi.fn().mockResolvedValue({ deleted: [], skipped: [] }),
@@ -125,9 +105,8 @@ function createMocks() {
   return {
     productsRepo,
     tagsRepo,
-    storageService,
     mediaCleanupService,
-    service: new ProductsService(productsRepo, tagsRepo, storageService, mediaCleanupService),
+    service: new ProductsService(productsRepo, tagsRepo, mediaCleanupService),
   };
 }
 
@@ -158,120 +137,6 @@ describe("ProductsService", () => {
         sizes: [{ size: ProductSizeType.UNICO, stockQuantity: 5, active: true }],
       }),
     ).rejects.toThrow(ConflictException);
-  });
-
-  it("restaura tamanho previamente removido (soft delete) ao adicioná-lo novamente", async () => {
-    const { productsRepo, service } = createMocks();
-    const product = makeProduct();
-    const [firstSize] = product.sizes;
-    if (!firstSize) throw new Error("Fixture sem tamanho");
-    const deletedSize = {
-      ...firstSize,
-      size: ProductSizeType.PP,
-      deletedAt: new Date("2026-12-20T00:00:00.000Z"),
-    };
-
-    vi.mocked(productsRepo.findById).mockResolvedValue(product);
-    vi.mocked(productsRepo.findSizeByProductAndType).mockResolvedValue(deletedSize);
-    vi.mocked(productsRepo.restoreSize).mockResolvedValue({
-      ...deletedSize,
-      stockQuantity: 12,
-      active: true,
-      deletedAt: null,
-    });
-
-    const result = await service.addSize(product.id, {
-      size: ProductSizeType.PP,
-      stockQuantity: 12,
-      active: true,
-    });
-
-    expect(productsRepo.restoreSize).toHaveBeenCalledWith(deletedSize.id, {
-      stockQuantity: 12,
-      active: true,
-    });
-    expect(result.available).toBe(true);
-    expect(result.deletedAt).toBeNull();
-  });
-
-  it("impede remover o único tamanho restante do produto", async () => {
-    const { productsRepo, service } = createMocks();
-    const product = makeProduct();
-    const [firstSize] = product.sizes;
-    if (!firstSize) throw new Error("Fixture sem tamanho");
-
-    vi.mocked(productsRepo.findById).mockResolvedValue(product);
-    vi.mocked(productsRepo.findSizeById).mockResolvedValue(firstSize);
-    vi.mocked(productsRepo.countNonDeletedSizes).mockResolvedValue(1);
-
-    await expect(service.softDeleteSize(product.id, firstSize.id)).rejects.toThrow(
-      BadRequestException,
-    );
-  });
-
-  it("valida lista completa ao reordenar imagens", async () => {
-    const { productsRepo, service } = createMocks();
-    const product = makeProduct();
-    const [firstImage, secondImage] = product.images;
-    if (!firstImage || !secondImage) throw new Error("Fixture sem imagens");
-
-    vi.mocked(productsRepo.findById).mockResolvedValue(product);
-    vi.mocked(productsRepo.findImages).mockResolvedValue(product.images);
-
-    await expect(
-      service.reorderImages(product.id, {
-        imageIds: [firstImage.id],
-      }),
-    ).rejects.toThrow(BadRequestException);
-
-    vi.mocked(productsRepo.reorderImages).mockResolvedValue([
-      { ...firstImage, position: 1 },
-      { ...secondImage, position: 2 },
-    ]);
-
-    const result = await service.reorderImages(product.id, {
-      imageIds: [firstImage.id, secondImage.id],
-    });
-    expect(result.map((img) => img.position)).toEqual([1, 2]);
-  });
-
-  it("só remove objeto do bucket ao excluir imagem quando não há outra referência", async () => {
-    const { productsRepo, storageService, service } = createMocks();
-    const product = makeProduct();
-    const [firstImage] = product.images;
-    if (!firstImage) throw new Error("Fixture sem imagem");
-
-    vi.mocked(productsRepo.findById).mockResolvedValue(product);
-    vi.mocked(productsRepo.findImageById).mockResolvedValue(firstImage);
-    vi.mocked(productsRepo.deleteImageAndRecompact).mockResolvedValue(firstImage);
-
-    vi.mocked(productsRepo.isImageUrlReferencedElsewhere).mockResolvedValueOnce(true);
-    await service.deleteImage(product.id, firstImage.id);
-    expect(storageService.deleteObjectByUrlIfManaged).not.toHaveBeenCalled();
-
-    vi.mocked(productsRepo.isImageUrlReferencedElsewhere).mockResolvedValueOnce(false);
-    await service.deleteImage(product.id, firstImage.id);
-    expect(storageService.deleteObjectByUrlIfManaged).toHaveBeenCalledWith(firstImage.url);
-  });
-
-  it("impede adicionar imagem quando o produto já tem 5 imagens", async () => {
-    const { productsRepo, service } = createMocks();
-    const product = makeProduct();
-    const baseImage = product.images[0];
-    if (!baseImage) throw new Error("Fixture sem imagem");
-    const repeated = Array.from({ length: 5 }, (_, index) => ({
-      ...baseImage,
-      id: `01940000-0000-7000-8000-00000000030${index}`,
-      position: index + 1,
-    }));
-
-    vi.mocked(productsRepo.findById).mockResolvedValue(product);
-    vi.mocked(productsRepo.findImages).mockResolvedValue(repeated);
-
-    await expect(
-      service.addImage(product.id, { url: "https://example.com/nova.jpg", alt: "Nova imagem" }),
-    ).rejects.toThrow(BadRequestException);
-    expect(productsRepo.createImageAtPosition).not.toHaveBeenCalled();
   });
 
   it("salva produto completo e descarta URLs das imagens removidas", async () => {
@@ -327,6 +192,27 @@ describe("ProductsService", () => {
     });
 
     expect(parsed.success).toBe(false);
+  });
+
+  it("rejeita salvar produto sem tamanho ou com mais de 5 imagens", () => {
+    const valid = {
+      name: "Produto",
+      description: "Descrição válida",
+      priceCents: 1000,
+      active: true,
+      sizes: [{ size: ProductSizeType.UNICO, stockQuantity: 1, active: true }],
+      images: [],
+      tagIds: [],
+    };
+    const sixImages = Array.from({ length: 6 }, (_, index) => ({
+      kind: "new",
+      url: `https://example.com/${index + 1}.jpg`,
+      alt: `Imagem ${index + 1}`,
+    }));
+
+    expect(saveProductSchema.safeParse(valid).success).toBe(true);
+    expect(saveProductSchema.safeParse({ ...valid, sizes: [] }).success).toBe(false);
+    expect(saveProductSchema.safeParse({ ...valid, images: sixImages }).success).toBe(false);
   });
 
   it("repassa filtros múltiplos de tags, tamanhos e faixa de preço ao repositório", async () => {

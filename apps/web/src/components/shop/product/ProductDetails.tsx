@@ -7,7 +7,7 @@ import { useId, useState } from "react";
 import { MAX_QUANTITY, useCart } from "@/components/providers/CartProvider";
 import { QuantityStepper } from "@/components/shop/cart/QuantityStepper";
 import { Button } from "@/components/ui/button";
-import { formatCentsToBRL } from "@/lib/formatters";
+import { formatCentsToBRL, formatSizeLabel } from "@/lib/formatters";
 import { cn } from "@/lib/utils";
 import type { Product } from "@/types/product";
 
@@ -196,7 +196,7 @@ export function ProductDetails({ product }: ProductDetailsProps) {
             <div role="radiogroup" aria-labelledby={sizeLabelId} className="flex flex-wrap gap-2">
               {product.sizes.map((sizeOption) => {
                 const selected = selectedSizeId === sizeOption.id;
-                const label = sizeOption.size === "UNICO" ? "Único" : sizeOption.size;
+                const label = formatSizeLabel(sizeOption.size);
                 return (
                   // biome-ignore lint/a11y/useSemanticElements: botões com role radio para um seletor visual de tamanhos
                   <button

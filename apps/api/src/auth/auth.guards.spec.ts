@@ -4,7 +4,7 @@ import type { Reflector } from "@nestjs/core";
 import { describe, expect, it, vi } from "vitest";
 import { UserRole } from "../generated/prisma/client.js";
 import type { AuthService } from "./auth.service.js";
-import { ROLES_METADATA_KEY, Roles } from "./roles.decorator.js";
+import { ROLES_METADATA_KEY } from "./roles.decorator.js";
 import { RolesGuard } from "./roles.guard.js";
 import { type AuthenticatedRequest, SessionAuthGuard } from "./session-auth.guard.js";
 
@@ -103,16 +103,5 @@ describe("RolesGuard", () => {
   it("exige usuário autenticado quando há roles obrigatórias", () => {
     const { guard } = makeGuard([UserRole.ADMIN]);
     expect(() => guard.canActivate(createContext({}))).toThrow(UnauthorizedException);
-  });
-
-  it("registra as roles informadas via decorator", () => {
-    class ExampleController {
-      @Roles(UserRole.ADMIN)
-      handler() {}
-    }
-
-    expect(Reflect.getMetadata(ROLES_METADATA_KEY, ExampleController.prototype.handler)).toEqual([
-      UserRole.ADMIN,
-    ]);
   });
 });

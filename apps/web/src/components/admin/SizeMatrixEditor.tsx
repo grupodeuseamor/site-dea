@@ -2,6 +2,7 @@
 
 import { Plus, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { formatSizeLabel } from "@/lib/formatters";
 import { PRODUCT_SIZE_TYPES, type ProductSizeType } from "@/types/product";
 
 export interface DraftSize {
@@ -70,7 +71,7 @@ export function SizeMatrixEditor({ sizes, onChange }: SizeMatrixEditorProps) {
                     value={option}
                     disabled={option !== row.size && usedSizes.has(option)}
                   >
-                    {option === "UNICO" ? "Único" : option}
+                    {formatSizeLabel(option)}
                   </option>
                 ))}
               </select>

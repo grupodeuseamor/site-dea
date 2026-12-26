@@ -1,3 +1,6 @@
+import { digitsOnly } from "./br-format.ts";
+import { isRecord } from "./is-record.ts";
+
 export interface CepAddress {
   postalCode: string;
   street: string;
@@ -26,10 +29,6 @@ export type CepLookupResult =
   | { status: "invalid" }
   | { status: "unavailable" };
 
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null;
-}
-
 function asTrimmedString(value: unknown): string {
   return typeof value === "string" ? value.trim() : "";
 }
@@ -43,7 +42,7 @@ export function parseViaCepResponse(raw: unknown): ViaCepParseResult {
     return { status: "not_found" };
   }
 
-  const postalCode = asTrimmedString(raw.cep).replace(/\D/g, "");
+  const postalCode = digitsOnly(asTrimmedString(raw.cep));
   const street = asTrimmedString(raw.logradouro);
   const complement = asTrimmedString(raw.complemento);
   const neighborhood = asTrimmedString(raw.bairro);
@@ -66,7 +65,7 @@ export function parseCepAddressResponse(raw: unknown): CepAddress | null {
     return null;
   }
 
-  const postalCode = asTrimmedString(raw.postalCode).replace(/\D/g, "");
+  const postalCode = digitsOnly(asTrimmedString(raw.postalCode));
   const street = asTrimmedString(raw.street);
   const complement = asTrimmedString(raw.complement);
   const neighborhood = asTrimmedString(raw.neighborhood);
@@ -110,7 +109,7 @@ export async function fetchAddressByPostalCode(
   postalCode: string,
   signal?: AbortSignal,
 ): Promise<CepLookupResult> {
-  const digits = postalCode.replace(/\D/g, "");
+  const digits = digitsOnly(postalCode);
   if (digits.length !== 8) {
     return { status: "invalid" };
   }

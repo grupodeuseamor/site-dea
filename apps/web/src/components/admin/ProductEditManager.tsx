@@ -13,8 +13,9 @@ import { ImageUploader } from "@/components/admin/ImageUploader";
 import { type DraftSize, SizeMatrixEditor } from "@/components/admin/SizeMatrixEditor";
 import { Button } from "@/components/ui/button";
 import { type DraftImage, MAX_PRODUCT_IMAGES, revokeDraftPreview } from "@/lib/admin/image-drafts";
+import { toggleId, toProductPayloadFields, validateProductForm } from "@/lib/admin/product-form";
 import { uploadDraftImages } from "@/lib/admin/uploads";
-import { centsToBRLInput, parseBRLToCents } from "@/lib/money";
+import { centsToBRLInput } from "@/lib/money";
 import { cn } from "@/lib/utils";
 import type {
   AdminProduct,
@@ -82,9 +83,7 @@ export function ProductEditManager({
   const disabled = saving || isDeleted;
 
   function toggleTag(tagId: string) {
-    setSelectedTagIds((current) =>
-      current.includes(tagId) ? current.filter((id) => id !== tagId) : [...current, tagId],
-    );
+    setSelectedTagIds((current) => toggleId(current, tagId));
   }
 
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
@@ -92,27 +91,9 @@ export function ProductEditManager({
     setError(null);
     setFeedback(null);
 
-    const priceCents = parseBRLToCents(priceInput);
-    if (priceCents === null) {
-      setError("Informe um preço válido (ex.: 65,00).");
-      return;
-    }
-
-    if (sizes.length === 0) {
-      setError("Adicione ao menos um tamanho.");
-      return;
-    }
-
-    if (images.length > MAX_PRODUCT_IMAGES) {
-      setError(
-        `Um produto pode ter no máximo ${MAX_PRODUCT_IMAGES} imagens. Remova ${images.length - MAX_PRODUCT_IMAGES} imagem(ns) antes de salvar.`,
-      );
-      return;
-    }
-
-    const missingAlt = images.find((image) => image.alt.trim().length < 2);
-    if (missingAlt) {
-      setError("Preencha o texto alternativo (mín. 2 caracteres) de todas as imagens.");
+    const validation = validateProductForm({ priceInput, sizeCount: sizes.length, images });
+    if (!validation.ok) {
+      setError(validation.message);
       return;
     }
 
@@ -154,14 +135,15 @@ export function ProductEditManager({
     }
 
     setSavingStage("Salvando...");
-    const trimmedSlug = slug.trim();
     const result = await saveProductAction(product.id, {
-      name: name.trim(),
-      ...(trimmedSlug ? { slug: trimmedSlug } : {}),
-      description: description.trim(),
-      priceCents,
-      active,
-      internalNote: internalNote.trim() ? internalNote.trim() : null,
+      ...toProductPayloadFields({
+        name,
+        slug,
+        description,
+        priceCents: validation.priceCents,
+        active,
+        internalNote,
+      }),
       sizes,
       images: payloadImages,
       tagIds: selectedTagIds,

@@ -29,12 +29,6 @@ export const mediaParamsSchema = z.object({
 
 export type MediaParams = z.infer<typeof mediaParamsSchema>;
 
-export const uploadImageBodySchema = z
-  .object({
-    folder: uploadFolderSchema.optional(),
-  })
-  .strict();
-
 export const uploadImageResponseSchema = z.object({
   key: z.string(),
   url: z.string(),

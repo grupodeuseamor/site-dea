@@ -2,8 +2,8 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useAuth } from "@/components/providers/AuthProvider";
 import { UserAvatar } from "@/components/profile/UserAvatar";
+import { useAuth } from "@/components/providers/AuthProvider";
 import { Button } from "@/components/ui/button";
 import { buildLoginPageHref, getFirstName } from "@/lib/auth";
 

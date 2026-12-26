@@ -4,13 +4,12 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Env } from "../config/env.schema.js";
 import {
   AuthProvider,
-  Prisma,
   type OAuthAccount,
+  Prisma,
   type RefreshSession,
   type User,
   UserRole,
 } from "../generated/prisma/client.js";
-import { AuthFlowError } from "./auth.errors.js";
 import type { AuthRepository } from "./auth.repository.js";
 import { sanitizeReturnTo } from "./auth.return-to.js";
 import { AuthService } from "./auth.service.js";
@@ -821,13 +820,5 @@ describe("AuthService.logout", () => {
     vi.mocked(repo.findRefreshSessionByTokenOrPreviousHash).mockResolvedValue(null);
     await expect(service.logout("token-desconhecido")).resolves.toBeUndefined();
     expect(repo.revokeRefreshSessionById).not.toHaveBeenCalled();
-  });
-});
-
-describe("AuthFlowError", () => {
-  it("expõe o código do erro de fluxo", () => {
-    const error = new AuthFlowError("conta_existente");
-    expect(error).toBeInstanceOf(Error);
-    expect(error.code).toBe("conta_existente");
   });
 });

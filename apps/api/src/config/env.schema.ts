@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { SERVICE_NAME } from "../telemetry/service-info.js";
 
 const booleanEnv = z
   .enum(["true", "false"])
@@ -65,7 +66,7 @@ export const envSchema = z
       }),
     S3_ACCESS_KEY_ID: optionalNonEmpty,
     S3_SECRET_ACCESS_KEY: optionalNonEmpty,
-    OTEL_SERVICE_NAME: z.string().min(1).default("dea-api"),
+    OTEL_SERVICE_NAME: z.string().min(1).default(SERVICE_NAME),
     OTEL_ENABLED: booleanEnv,
     OTEL_EXPORTER_OTLP_ENDPOINT: z.url().optional(),
   })

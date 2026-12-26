@@ -29,11 +29,11 @@ jobs:
       - name: Instalar dependências
         run: npm ci
 
-      - name: Lint
-        run: npm run lint
+      - name: Lint, formatação e ordem dos imports
+        run: npm run lint:ci
 
-      - name: Formatação
-        run: npm run format:check
+      - name: Gerar client Prisma
+        run: npm run prisma:generate --workspace=@dea/api
 
       - name: Tipos (TypeScript)
         run: npm run typecheck

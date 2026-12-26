@@ -1,3 +1,5 @@
+import { isRecord } from "./is-record.ts";
+
 export type AuthProviderId = "GOOGLE" | "MICROSOFT";
 export type UserRole = "CUSTOMER" | "ADMIN";
 
@@ -33,45 +35,10 @@ export interface UpdateProfileInput {
   address: UserAddress | null;
 }
 
-export interface ProblemDetails {
-  detail?: string;
-  errors?: string[];
-}
-
 export const PROVIDER_LABELS: Record<AuthProviderId, string> = {
   GOOGLE: "Google",
   MICROSOFT: "Microsoft",
 };
-
-export const BRAZILIAN_STATE_CODES = [
-  "AC",
-  "AL",
-  "AP",
-  "AM",
-  "BA",
-  "CE",
-  "DF",
-  "ES",
-  "GO",
-  "MA",
-  "MT",
-  "MS",
-  "MG",
-  "PA",
-  "PB",
-  "PR",
-  "PE",
-  "PI",
-  "RJ",
-  "RN",
-  "RS",
-  "RO",
-  "RR",
-  "SC",
-  "SP",
-  "SE",
-  "TO",
-] as const;
 
 export const AUTH_ERROR_MESSAGES: Record<string, string> = {
   google_indisponivel:
@@ -153,46 +120,9 @@ export function getAuthErrorMessage(code: string | null | undefined): string | n
   return AUTH_ERROR_MESSAGES[code] ?? FALLBACK_AUTH_ERROR_MESSAGE;
 }
 
-export function digitsOnly(value: string): string {
-  return value.replace(/\D/g, "");
-}
-
 /** Retorna o primeiro nome para exibição em espaços reduzidos, como o cabeçalho. */
 export function getFirstName(name: string): string {
   return name.trim().split(/\s+/)[0] ?? "";
-}
-
-/** Formata telefone brasileiro (DDD + 8 ou 9 dígitos) para exibição. */
-export function formatPhone(value: string): string {
-  const digits = digitsOnly(value).slice(0, 11);
-  if (digits.length === 0) {
-    return "";
-  }
-  if (digits.length <= 2) {
-    return `(${digits}`;
-  }
-  const areaCode = digits.slice(0, 2);
-  const rest = digits.slice(2);
-  if (rest.length <= 4) {
-    return `(${areaCode}) ${rest}`;
-  }
-  if (rest.length <= 8) {
-    return `(${areaCode}) ${rest.slice(0, 4)}-${rest.slice(4)}`;
-  }
-  return `(${areaCode}) ${rest.slice(0, 5)}-${rest.slice(5)}`;
-}
-
-/** Formata CEP brasileiro (8 dígitos) para exibição. */
-export function formatPostalCode(value: string): string {
-  const digits = digitsOnly(value).slice(0, 8);
-  if (digits.length <= 5) {
-    return digits;
-  }
-  return `${digits.slice(0, 5)}-${digits.slice(5)}`;
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null;
 }
 
 function isUserAddress(value: unknown): value is UserAddress {
@@ -235,19 +165,4 @@ export function isAuthUser(value: unknown): value is AuthUser {
     Array.isArray(value.providers) &&
     value.providers.every(isLinkedProvider)
   );
-}
-
-export async function readProblemDetails(response: Response): Promise<ProblemDetails> {
-  try {
-    const body: unknown = await response.json();
-    if (!isRecord(body)) {
-      return {};
-    }
-    return {
-      detail: typeof body.detail === "string" ? body.detail : undefined,
-      errors: Array.isArray(body.errors) ? body.errors.map(String) : undefined,
-    };
-  } catch {
-    return {};
-  }
 }

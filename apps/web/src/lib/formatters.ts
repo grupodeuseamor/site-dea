@@ -13,3 +13,8 @@ export function formatCentsToBRL(cents: number): string {
 export function formatSizeLabel(size: string): string {
   return size === "UNICO" ? "Único" : size;
 }
+
+/** Corta o texto em `max` caracteres, terminando com "...". */
+export function truncateText(text: string, max = 50): string {
+  return text.length > max ? `${text.slice(0, max).trimEnd()}...` : text;
+}

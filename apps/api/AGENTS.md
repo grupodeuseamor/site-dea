@@ -31,7 +31,7 @@ Este arquivo define as regras exclusivas do backend **`apps/api/`** do **Grupo d
 ## 2. Regras Obrigatórias
 
 ### ESM e TypeScript
-- Imports relativos dentro de `apps/api/src/` e `apps/api/test/` **devem usar extensão `.js`** (ex.: `import { AppService } from "./app.service.js";`).
+- Imports relativos dentro de `apps/api/src/` e `apps/api/test/` **devem usar extensão `.js`** (ex.: `import { PrismaService } from "../prisma/prisma.service.js";`).
 - `strict: true` e `noUncheckedIndexedAccess: true` ativos. Evite `any`.
 - **Nunca** converta imports de classes injetadas (services, providers, guards, interceptors) para `import type`. O Biome está configurado com `useImportType: "off"` em `apps/api/**` justamente para preservar o `emitDecoratorMetadata` do NestJS.
 
@@ -97,7 +97,7 @@ Controller → resposta HTTP / RFC 9457
 - **Sem over-engineering de entidades paralelas:** não crie uma classe `Domain Entity` com 4 mappers campo-a-campo para CRUDs simples. Use o schema Zod na entrada, payloads inferidos do Prisma no repository e **Response Mappers** dedicados na saída (`toPublic*Response` / `toAdmin*Response`).
 - **Fronteira de módulos (Aggregate Root):**
   - Recursos **independentes** (com ciclo de vida próprio, ex.: `tags/`, `store-settings/`) ganham módulo próprio.
-  - Recursos **vinculados** (que não existem sem o pai, ex.: `product_sizes`, `product_images`, `product_tags`) vivem como sub-rotas e métodos dentro do módulo do agregado pai (`products/`).
+  - Recursos **vinculados** (que não existem sem o pai, ex.: `product_sizes`, `product_images`, `product_tags`) são gravados junto com o agregado pai (`products/`), no mesmo payload de criação ou salvamento.
 - **Separação Público vs. Admin:**
   - Endpoints públicos: `/api/v1/<recurso>` — forçam `active: true` e `deletedAt: null` e **nunca** expõem campos internos (ex.: `internalNote`).
   - Endpoints administrativos: `/api/v1/admin/<recurso>` — expõem campos internos e timestamps, prontos para receber guards de autenticação/role.
@@ -139,15 +139,15 @@ src/<modulo>/
 ### Observabilidade Obrigatória em Novos Fluxos
 
 Todo novo módulo/endpoint deve instrumentar os três pilares:
-- **Traces:** envolva operações de `Service` e `Repository` com `withSpan(name, attributes, fn)` de `src/telemetry/telemetry.ts` (marca `ERROR`, grava exceção e chama `span.end()` no `finally`). Queries SQL do driver `pg` já são instrumentadas automaticamente por `PgInstrumentation`.
-- **Métricas:** use `observeCatalogOperation(entity, operation, fn)` (`src/telemetry/catalog-metrics.ts`) ou crie helper equivalente via `getMeter()`. **Apenas labels de baixa cardinalidade** (`entity`, `operation`, `status`) — **nunca** use IDs, slugs, URLs ou termos de busca.
+- **Traces:** os helpers acima já abrem o span do `Service`; envolva as operações de `Repository` com `withSpan(name, attributes, fn)` de `src/telemetry/telemetry.ts` (marca `ERROR`, grava exceção e chama `span.end()` no `finally`). Queries SQL do driver `pg` já são instrumentadas automaticamente por `PgInstrumentation`.
+- **Métricas e span de serviço:** use `traceCatalogOperation(entity, operation, spanName, fn)` (`src/telemetry/catalog-metrics.ts`) ou `traceAuthOperation` (`auth-metrics.ts`); para outro domínio, crie um helper equivalente sobre `observeDuration` (`duration.ts`). **Apenas labels de baixa cardinalidade** (`entity`, `operation`, `status`) — **nunca** use IDs, slugs, URLs ou termos de busca.
 - **Logs:** use `Logger` do `@nestjs/common` para mutações (create, update, delete, restore, reorder) e avisos/erros. **Nunca** logue conteúdo de `internalNote`, tokens, senhas ou PII.
 
 ### Decisões de Domínio já Fechadas (Catálogo)
 
 - **`products`:** sem `categoryId` (coberto por `tags`), sem `compareAtPrice`, sem `badge`, sem `order` manual (ordenação padrão `name asc`). Exige ≥ 1 registro em `product_sizes` (use `UNICO` quando não houver grade). `stockQuantity` e `available` (`deletedAt === null && active && stockQuantity > 0`) são expostos no endpoint público; baixa real de estoque deverá ocorrer em transação atômica no fluxo de pedidos.
-- **`product_sizes`:** usa o enum `ProductSizeType` (`PP`, `P`, `M`, `G`, `GG`, `UNICO`), ordenado sempre por mapa fixo no mapper (`PP → P → M → G → GG → UNICO`). Adicionar um tamanho previamente soft-deletado restaura o registro existente. É proibido remover o único tamanho restante do produto.
-- **`product_images`:** exclusão física com recompactação `1..N`. A imagem `position = 1` é a capa da vitrine. Ao integrar storage (S3/R2), checar se `store_settings.featured_image_url` não referencia a mesma URL antes de deletar do bucket.
+- **`product_sizes`:** usa o enum `ProductSizeType` (`PP`, `P`, `M`, `G`, `GG`, `UNICO`), ordenado sempre por mapa fixo no mapper (`PP → P → M → G → GG → UNICO`). Adicionar um tamanho previamente soft-deletado restaura o registro existente. O payload exige ao menos um tamanho.
+- **`product_images`:** até 5 por produto; exclusão física, com posições `1..N` regravadas no salvamento. A imagem `position = 1` é a capa da vitrine. Ao integrar storage (S3/R2), checar se `store_settings.featured_image_url` não referencia a mesma URL antes de deletar do bucket.
 - **`store_settings`:** singleton (`id = 1`) com `featuredProductId?`, `featuredImageUrl?` e `featuredImageAlt?`. Quando `featuredImageUrl` é `null`, o endpoint público faz fallback automático para a imagem `position = 1` do produto destaque; se o produto estiver inativo, excluído ou sem estoque, retorna `featuredProduct: null, featuredImage: null`.
 
 ---
@@ -206,10 +206,9 @@ npm run test:e2e:db --workspace=@dea/api
 
 ## 6. Roadmap (Próximas Etapas)
 
-- Autenticação (Google OAuth, preparado para Microsoft no futuro), sessões (access token 1 dia, refresh token 7 dias) e guards nas rotas `/api/v1/admin/*`.
 - Módulo `orders` (snapshots de produto/tamanho/preço e baixa atômica de estoque em transação) e lista de interesse (`wishlist`).
-- Upload de imagens via URLs pré-assinadas (S3/R2), removendo arquivos do bucket após validar que `store_settings.featured_image_url` não referencia a mesma URL.
-- Integração de `apps/web` com os endpoints públicos (adaptando `CartItem` para guardar `productSizeId` e esconder seletor quando houver apenas `UNICO`).
+- Carrinho persistido no banco para usuários logados.
+- Login com Microsoft (o modelo já prevê o provedor).
 - Extrair `packages/shared/` para compartilhar schemas Zod e tipos entre `apps/web` e `apps/api`.
 - Avaliar banco/tabela separada de auditoria de mutações admin.
 - Store Redis para `@nestjs/throttler` se houver múltiplas réplicas.

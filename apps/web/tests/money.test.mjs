@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { centsToBRLInput, parseBRLToCents, slugify } from "../src/lib/money.ts";
+import { centsToBRLInput, parseBRLToCents } from "../src/lib/money.ts";
+import { slugify } from "../src/lib/slug.ts";
 
 test("parseBRLToCents converte formatos comuns em centavos", () => {
   assert.equal(parseBRLToCents("65"), 6500);

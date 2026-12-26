@@ -1,8 +1,9 @@
 import type { ListProductsParams, ProductSizeType, ProductSortBy, SortDir } from "@/types/product";
+import { PRODUCT_SIZE_TYPES } from "../../types/product.ts";
 
 export const DEFAULT_PAGE_SIZE = 12;
 
-const VALID_SIZES = new Set<ProductSizeType>(["PP", "P", "M", "G", "GG", "UNICO"]);
+const VALID_SIZES = new Set<ProductSizeType>(PRODUCT_SIZE_TYPES);
 const VALID_SORT_BY = new Set<ProductSortBy>(["name", "priceCents", "createdAt"]);
 const VALID_SORT_DIR = new Set<SortDir>(["asc", "desc"]);
 const SLUG_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
@@ -24,7 +25,7 @@ export function normalizeCatalogSearchInput(value: string): string | undefined {
 
 export type RawSearchParams = Record<string, string | string[] | undefined>;
 
-function firstValue(value: string | string[] | undefined): string | undefined {
+export function firstValue(value: string | string[] | undefined): string | undefined {
   return Array.isArray(value) ? value[0] : value;
 }
 

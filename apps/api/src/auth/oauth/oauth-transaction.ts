@@ -1,8 +1,8 @@
 import { EncryptJWT, jwtDecrypt } from "jose";
 import { z } from "zod";
+import { AuthProvider } from "../../generated/prisma/client.js";
 import { OAUTH_TRANSACTION_TTL_SECONDS } from "../auth.constants.js";
 import { deriveAuthKey } from "../auth.keys.js";
-import { AuthProvider } from "../../generated/prisma/client.js";
 
 const oauthTransactionSchema = z.object({
   provider: z.enum(AuthProvider),

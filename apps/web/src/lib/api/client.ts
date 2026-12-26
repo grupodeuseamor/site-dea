@@ -1,3 +1,6 @@
+import { isRecord } from "../is-record.ts";
+import { readProblemDetails } from "../problem-details.ts";
+
 export type ApiErrorKind =
   | "not_found"
   | "bad_request"
@@ -70,17 +73,47 @@ export interface ApiRequestOptions extends ApiGetOptions {
   cookie?: string;
 }
 
-async function parseProblemDetails(
-  response: Response,
-): Promise<{ detail?: string; errors?: string[] }> {
-  try {
-    const body = (await response.json()) as { detail?: unknown; errors?: unknown };
-    const detail = typeof body?.detail === "string" ? body.detail : undefined;
-    const errors = Array.isArray(body?.errors) ? body.errors.map(String) : undefined;
-    return { detail, errors };
-  } catch {
-    return {};
+const MISSING_BASE_URL: ApiFailure = {
+  ok: false,
+  kind: "unavailable",
+  message: "API_URL não configurada no ambiente do servidor.",
+};
+
+const CONNECTION_FAILURE: ApiFailure = {
+  ok: false,
+  kind: "unavailable",
+  message: "Não foi possível conectar ao servidor da loja.",
+};
+
+/** Resolve a URL base e o caminho, e aplica o `fetch` e o timeout configurados. */
+function prepare(path: string, options: ApiGetOptions) {
+  const baseUrl = options.baseUrl === undefined ? getApiBaseUrl() : options.baseUrl;
+  if (!baseUrl) {
+    return null;
   }
+
+  const normalizedPath = path.startsWith("/") ? path : `/${path}`;
+  const fetchFn = options.fetchImpl ?? fetch;
+  const timeoutMs = options.timeoutMs ?? DEFAULT_TIMEOUT_MS;
+
+  return {
+    normalizedPath,
+    send: (init: RequestInit) =>
+      fetchFn(`${baseUrl}${normalizedPath}`, { ...init, signal: AbortSignal.timeout(timeoutMs) }),
+  };
+}
+
+async function readData<T>(response: Response): Promise<ApiResult<T>> {
+  const data: unknown = await response.json();
+  if (!isRecord(data)) {
+    return {
+      ok: false,
+      kind: "invalid_response",
+      status: response.status,
+      message: "Resposta inesperada do servidor.",
+    };
+  }
+  return { ok: true, data: data as T };
 }
 
 /**
@@ -88,34 +121,17 @@ async function parseProblemDetails(
  * (compatível com fronteiras de `'use cache'` no Next.js 16).
  */
 export async function apiGet<T>(path: string, options: ApiGetOptions = {}): Promise<ApiResult<T>> {
-  const baseUrl = options.baseUrl === undefined ? getApiBaseUrl() : options.baseUrl;
-  if (!baseUrl) {
-    return {
-      ok: false,
-      kind: "unavailable",
-      message: "API_URL não configurada no ambiente do servidor.",
-    };
+  const request = prepare(path, options);
+  if (!request) {
+    return MISSING_BASE_URL;
   }
-
-  const normalizedPath = path.startsWith("/") ? path : `/${path}`;
-  const url = `${baseUrl}${normalizedPath}`;
-  const fetchFn = options.fetchImpl ?? fetch;
-  const timeoutMs = options.timeoutMs ?? DEFAULT_TIMEOUT_MS;
+  const { normalizedPath, send } = request;
 
   try {
-    const response = await fetchFn(url, {
-      method: "GET",
-      headers: { Accept: "application/json" },
-      signal: AbortSignal.timeout(timeoutMs),
-    });
+    const response = await send({ method: "GET", headers: { Accept: "application/json" } });
 
     if (response.status === 404) {
-      return {
-        ok: false,
-        kind: "not_found",
-        status: 404,
-        message: "Recurso não encontrado.",
-      };
+      return { ok: false, kind: "not_found", status: 404, message: "Recurso não encontrado." };
     }
 
     if (!response.ok) {
@@ -128,26 +144,31 @@ export async function apiGet<T>(path: string, options: ApiGetOptions = {}): Prom
       };
     }
 
-    const data: unknown = await response.json();
-    if (data === null || typeof data !== "object") {
+    const result = await readData<T>(response);
+    if (!result.ok) {
       console.error(`[api] GET ${normalizedPath} retornou payload JSON inválido`);
-      return {
-        ok: false,
-        kind: "invalid_response",
-        status: response.status,
-        message: "Resposta inesperada do servidor.",
-      };
     }
-
-    return { ok: true, data: data as T };
+    return result;
   } catch (error) {
     console.error(`[api] Falha ao consultar GET ${normalizedPath}:`, error);
+    return CONNECTION_FAILURE;
+  }
+}
+
+function failureFor(status: number): { kind: ApiErrorKind; message: string } {
+  if (status === 404) {
+    return { kind: "not_found", message: "Recurso não encontrado." };
+  }
+  if (status === 409) {
+    return { kind: "conflict", message: "Já existe um registro com esses dados." };
+  }
+  if (status >= 400 && status < 500) {
     return {
-      ok: false,
-      kind: "unavailable",
-      message: "Não foi possível conectar ao servidor da loja.",
+      kind: "bad_request",
+      message: "Dados inválidos. Confira os campos e tente novamente.",
     };
   }
+  return { kind: "unavailable", message: "Serviço temporariamente indisponível." };
 }
 
 /**
@@ -158,20 +179,12 @@ export async function apiRequest<T>(
   path: string,
   options: ApiRequestOptions = {},
 ): Promise<ApiResult<T>> {
-  const baseUrl = options.baseUrl === undefined ? getApiBaseUrl() : options.baseUrl;
-  if (!baseUrl) {
-    return {
-      ok: false,
-      kind: "unavailable",
-      message: "API_URL não configurada no ambiente do servidor.",
-    };
+  const request = prepare(path, options);
+  if (!request) {
+    return MISSING_BASE_URL;
   }
-
+  const { normalizedPath, send } = request;
   const method = options.method ?? "GET";
-  const normalizedPath = path.startsWith("/") ? path : `/${path}`;
-  const url = `${baseUrl}${normalizedPath}`;
-  const fetchFn = options.fetchImpl ?? fetch;
-  const timeoutMs = options.timeoutMs ?? DEFAULT_TIMEOUT_MS;
 
   const headers: Record<string, string> = { Accept: "application/json" };
   if (options.cookie) {
@@ -184,49 +197,24 @@ export async function apiRequest<T>(
   }
 
   try {
-    const response = await fetchFn(url, {
+    const response = await send({
       method,
       headers,
       body: serializedBody,
       cache: options.cache ?? "no-store",
-      signal: AbortSignal.timeout(timeoutMs),
     });
 
     if (!response.ok) {
-      const problem = await parseProblemDetails(response);
-      if (response.status === 404) {
-        return {
-          ok: false,
-          kind: "not_found",
-          status: 404,
-          message: problem.detail ?? "Recurso não encontrado.",
-          errors: problem.errors,
-        };
+      const problem = await readProblemDetails(response);
+      const failure = failureFor(response.status);
+      if (failure.kind === "unavailable") {
+        console.error(`[api] ${method} ${normalizedPath} respondeu ${response.status}`);
       }
-      if (response.status === 409) {
-        return {
-          ok: false,
-          kind: "conflict",
-          status: 409,
-          message: problem.detail ?? "Já existe um registro com esses dados.",
-          errors: problem.errors,
-        };
-      }
-      if (response.status >= 400 && response.status < 500) {
-        return {
-          ok: false,
-          kind: "bad_request",
-          status: response.status,
-          message: problem.detail ?? "Dados inválidos. Confira os campos e tente novamente.",
-          errors: problem.errors,
-        };
-      }
-      console.error(`[api] ${method} ${normalizedPath} respondeu ${response.status}`);
       return {
         ok: false,
-        kind: "unavailable",
+        kind: failure.kind,
         status: response.status,
-        message: problem.detail ?? "Serviço temporariamente indisponível.",
+        message: problem.detail ?? failure.message,
         errors: problem.errors,
       };
     }
@@ -235,23 +223,9 @@ export async function apiRequest<T>(
       return { ok: true, data: undefined as T };
     }
 
-    const data: unknown = await response.json();
-    if (data === null || typeof data !== "object") {
-      return {
-        ok: false,
-        kind: "invalid_response",
-        status: response.status,
-        message: "Resposta inesperada do servidor.",
-      };
-    }
-
-    return { ok: true, data: data as T };
+    return await readData<T>(response);
   } catch (error) {
     console.error(`[api] Falha ao executar ${method} ${normalizedPath}:`, error);
-    return {
-      ok: false,
-      kind: "unavailable",
-      message: "Não foi possível conectar ao servidor da loja.",
-    };
+    return CONNECTION_FAILURE;
   }
 }

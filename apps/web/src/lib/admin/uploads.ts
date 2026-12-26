@@ -1,6 +1,6 @@
 import type { UploadedImage } from "@/types/product";
 import type { DraftImage } from "./image-drafts";
-import { MAX_IMAGE_SIZE_BYTES } from "./image-drafts";
+import { imageTooLargeMessage, MAX_IMAGE_SIZE_BYTES } from "./image-drafts";
 
 export type UploadFolder = "products" | "store-settings";
 
@@ -14,7 +14,7 @@ export async function uploadImageFile(
   folder: UploadFolder,
 ): Promise<{ ok: true; data: UploadedImage } | UploadImageFailure> {
   if (file.size > MAX_IMAGE_SIZE_BYTES) {
-    return { ok: false, message: `"${file.name}" ultrapassa o limite de 5 MB.` };
+    return { ok: false, message: imageTooLargeMessage(file.name) };
   }
 
   const formData = new FormData();

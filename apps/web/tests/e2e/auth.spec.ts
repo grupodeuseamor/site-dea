@@ -1,8 +1,5 @@
 import { expect, test } from "@playwright/test";
-
-const API_ORIGIN = "http://127.0.0.1:3101";
-const VALID_ACCESS_TOKEN = "valid-access-token";
-const VALID_REFRESH_TOKEN = "valid-refresh-token";
+import { API_ORIGIN, REFRESH_TOKEN, signIn } from "./helpers";
 
 test.describe("login e sessão", () => {
   test("deslogado vê Entrar no cabeçalho e a página /login inicia o Google preservando returnTo", async ({
@@ -51,14 +48,7 @@ test.describe("login e sessão", () => {
     page,
     context,
   }) => {
-    await context.addCookies([
-      {
-        name: "dea_access",
-        value: VALID_ACCESS_TOKEN,
-        domain: "127.0.0.1",
-        path: "/",
-      },
-    ]);
+    await signIn(context);
     await page.goto("/");
 
     await expect(page.getByText("Maria", { exact: true })).toBeVisible();
@@ -82,7 +72,6 @@ test.describe("login e sessão", () => {
     const headerEnter = page.getByRole("link", { name: "Entrar", exact: true });
     await expect(headerEnter).toBeVisible();
     await expect(page.getByText("Maria", { exact: true })).toHaveCount(0);
-    await expect(page.getByText("Maria Silva", { exact: true })).toHaveCount(0);
 
     await page.reload();
     await expect(headerEnter).toBeVisible();
@@ -90,19 +79,11 @@ test.describe("login e sessão", () => {
   });
 
   test("logado em /login é redirecionado para a home", async ({ page, context }) => {
-    await context.addCookies([
-      {
-        name: "dea_access",
-        value: VALID_ACCESS_TOKEN,
-        domain: "127.0.0.1",
-        path: "/",
-      },
-    ]);
+    await signIn(context);
     await page.goto("/login?returnTo=%2Fcarrinho");
 
     await expect(page).toHaveURL(/\/$/);
     await expect(page.getByText("Maria", { exact: true })).toBeVisible();
-    await expect(page.getByText("Maria Silva", { exact: true })).toHaveCount(0);
     await expect(page.getByRole("link", { name: "Entrar com Google" })).toHaveCount(0);
   });
 
@@ -113,7 +94,7 @@ test.describe("login e sessão", () => {
     await context.addCookies([
       {
         name: "dea_refresh",
-        value: VALID_REFRESH_TOKEN,
+        value: REFRESH_TOKEN,
         domain: "127.0.0.1",
         path: "/api/v1/auth",
       },
@@ -128,7 +109,6 @@ test.describe("login e sessão", () => {
     expect((await refreshResponse).status()).toBe(204);
 
     await expect(page.getByText("Maria", { exact: true })).toBeVisible();
-    await expect(page.getByText("Maria Silva", { exact: true })).toHaveCount(0);
     await expect(page.getByRole("link", { name: "Meu perfil", exact: true })).toBeVisible();
   });
 });

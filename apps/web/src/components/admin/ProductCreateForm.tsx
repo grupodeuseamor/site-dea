@@ -9,8 +9,9 @@ import { ImageUploader } from "@/components/admin/ImageUploader";
 import { type DraftSize, SizeMatrixEditor } from "@/components/admin/SizeMatrixEditor";
 import { Button } from "@/components/ui/button";
 import type { DraftImage } from "@/lib/admin/image-drafts";
+import { toggleId, toProductPayloadFields, validateProductForm } from "@/lib/admin/product-form";
 import { uploadDraftImages } from "@/lib/admin/uploads";
-import { parseBRLToCents, slugify } from "@/lib/money";
+import { slugify } from "@/lib/slug";
 import { cn } from "@/lib/utils";
 import type { AdminTag } from "@/types/product";
 
@@ -47,9 +48,7 @@ export function ProductCreateForm({ tags }: ProductCreateFormProps) {
   }
 
   function toggleTag(tagId: string) {
-    setSelectedTagIds((current) =>
-      current.includes(tagId) ? current.filter((id) => id !== tagId) : [...current, tagId],
-    );
+    setSelectedTagIds((current) => toggleId(current, tagId));
   }
 
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
@@ -57,20 +56,9 @@ export function ProductCreateForm({ tags }: ProductCreateFormProps) {
     setError(null);
     setErrors([]);
 
-    const priceCents = parseBRLToCents(priceInput);
-    if (priceCents === null) {
-      setError("Informe um preço válido (ex.: 65,00).");
-      return;
-    }
-
-    if (sizes.length === 0) {
-      setError("Adicione ao menos um tamanho.");
-      return;
-    }
-
-    const missingAlt = images.find((image) => image.alt.trim().length < 2);
-    if (missingAlt) {
-      setError("Preencha o texto alternativo (mín. 2 caracteres) de todas as imagens.");
+    const validation = validateProductForm({ priceInput, sizeCount: sizes.length, images });
+    if (!validation.ok) {
+      setError(validation.message);
       return;
     }
 
@@ -106,14 +94,15 @@ export function ProductCreateForm({ tags }: ProductCreateFormProps) {
     }
 
     setSubmitStage("Salvando produto...");
-    const trimmedSlug = slug.trim();
     const result = await createProductAction({
-      name: name.trim(),
-      ...(trimmedSlug ? { slug: trimmedSlug } : {}),
-      description: description.trim(),
-      priceCents,
-      active,
-      internalNote: internalNote.trim() ? internalNote.trim() : null,
+      ...toProductPayloadFields({
+        name,
+        slug,
+        description,
+        priceCents: validation.priceCents,
+        active,
+        internalNote,
+      }),
       sizes,
       images: payloadImages,
       tagIds: selectedTagIds,

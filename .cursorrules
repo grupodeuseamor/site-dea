@@ -8,7 +8,7 @@ Regras essenciais do projeto:
 2. Stack:
    - Frontend (`apps/web`): Next.js 16 (App Router sob `apps/web/src/`), React 19, Tailwind CSS v4, TypeScript.
    - Backend (`apps/api`): NestJS 12 (ESM puro sob `apps/api/src/`), Swagger em `/docs`, TypeScript.
-3. Catálogo: Os dados ficam em `apps/web/src/data/products.json`. Cada produto tem 1 ou 2 imagens (locais em `apps/web/public` ou URLs externas).
+3. Catálogo: Os dados vêm da API (`apps/api`, PostgreSQL). Cada produto tem até 5 imagens (bucket S3 ou URLs externas).
 4. Carrinho: O MVP inclui carrinho de compras com persistência no `localStorage`.
 5. Fechamento: Ao confirmar o pedido, o sistema gera uma mensagem formatada com todos os itens do carrinho e valor total, abrindo o WhatsApp do atendente.
 6. Cores: NUNCA use hexadecimais soltos. Use as variáveis do tema: `dea-blue`, `dea-sand`, `dea-paper`, `dea-night`, `dea-heart`, `dea-sky`, `dea-cream`, `dea-muted`, `dea-line`.

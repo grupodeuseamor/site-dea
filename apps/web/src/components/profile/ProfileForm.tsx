@@ -4,15 +4,8 @@ import { CheckCircle2, CircleAlert, Loader2 } from "lucide-react";
 import { type FormEvent, useEffect, useRef, useState } from "react";
 import { useAuth } from "@/components/providers/AuthProvider";
 import { Button } from "@/components/ui/button";
-import {
-  type AuthUser,
-  BRAZILIAN_STATE_CODES,
-  digitsOnly,
-  formatPhone,
-  formatPostalCode,
-  type UpdateProfileInput,
-  type UserAddress,
-} from "@/lib/auth";
+import type { AuthUser, UpdateProfileInput, UserAddress } from "@/lib/auth";
+import { BRAZILIAN_STATE_CODES, digitsOnly, formatPhone, formatPostalCode } from "@/lib/br-format";
 import { applyCepAddress, fetchAddressByPostalCode } from "@/lib/cep";
 
 const inputClassName =

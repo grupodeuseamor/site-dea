@@ -1,4 +1,5 @@
-import { type AuthUser, formatPhone, formatPostalCode, type UserAddress } from "@/lib/auth";
+import type { AuthUser, UserAddress } from "@/lib/auth";
+import { formatPhone, formatPostalCode } from "@/lib/br-format";
 
 function formatAddress(address: UserAddress): string {
   const complement = address.complement ? `, ${address.complement}` : "";

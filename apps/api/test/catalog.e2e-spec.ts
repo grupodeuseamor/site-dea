@@ -19,7 +19,6 @@ describe.skipIf(!runDbE2e)("Catálogo (e2e com PostgreSQL real)", () => {
   let adminCookie: string;
   let tagId: string;
   let productId: string;
-  let sizeId: string;
   let image1Id: string;
   let image2Id: string;
 
@@ -69,7 +68,7 @@ describe.skipIf(!runDbE2e)("Catálogo (e2e com PostgreSQL real)", () => {
     adminCookie = `dea_access=${token}`;
   });
 
-  it("executa fluxo completo de tag -> produto -> tamanhos -> imagens -> reorder -> store-settings -> soft delete", async () => {
+  it("executa fluxo completo de tag -> produto -> salvamento completo -> store-settings -> soft delete", async () => {
     // Cria tag
     const tagRes = await request(app.getHttpServer())
       .post("/api/v1/admin/tags")
@@ -101,7 +100,6 @@ describe.skipIf(!runDbE2e)("Catálogo (e2e com PostgreSQL real)", () => {
       .expect(201);
 
     productId = prodRes.body.id;
-    sizeId = prodRes.body.sizes[0].id;
     image1Id = prodRes.body.images[0].id;
     image2Id = prodRes.body.images[1].id;
 
@@ -153,14 +151,32 @@ describe.skipIf(!runDbE2e)("Catálogo (e2e com PostgreSQL real)", () => {
     expect(adminListRes.body.items).toHaveLength(1);
     expect(adminListRes.body.items[0].internalNote).toBe("Nota secreta e2e");
 
-    // Reordena imagens em 2 fases
+    // Salva o produto completo reordenando as imagens (UNIQUE de posição em 2 fases)
+    const fullProduct = {
+      name: `Produto E2E ${uniqueSuffix}`,
+      slug: productSlug,
+      description: "Descrição de teste e2e",
+      priceCents: 4500,
+      active: true,
+      internalNote: "Nota secreta e2e",
+      tagIds: [tagId],
+    };
     const reorderRes = await request(app.getHttpServer())
-      .put(`/api/v1/admin/products/${productId}/images/reorder`)
+      .put(`/api/v1/admin/products/${productId}`)
       .set("Cookie", adminCookie)
-      .send({ imageIds: [image2Id, image1Id] })
+      .send({
+        ...fullProduct,
+        sizes: [
+          { size: "G", stockQuantity: 3, active: true },
+          { size: "P", stockQuantity: 5, active: true },
+        ],
+        images: [
+          { kind: "existing", id: image2Id, alt: "Imagem 2" },
+          { kind: "existing", id: image1Id, alt: "Imagem 1" },
+        ],
+      })
       .expect(200);
-    expect(reorderRes.body[0].id).toBe(image2Id);
-    expect(reorderRes.body[0].position).toBe(1);
+    expect(reorderRes.body.images[0]).toMatchObject({ id: image2Id, position: 1 });
 
     // Atualiza store-settings com fallback para position=1
     await request(app.getHttpServer())
@@ -173,17 +189,22 @@ describe.skipIf(!runDbE2e)("Catálogo (e2e com PostgreSQL real)", () => {
     expect(heroRes.body.featuredProduct.id).toBe(productId);
     expect(heroRes.body.featuredImage.alt).toBe("Imagem 2");
 
-    // Exclui imagem fisicamente e recompacta
-    await request(app.getHttpServer())
-      .delete(`/api/v1/admin/products/${productId}/images/${image2Id}`)
+    // Remove uma imagem (recompacta) e um tamanho (soft delete) pelo salvamento completo
+    const trimmedRes = await request(app.getHttpServer())
+      .put(`/api/v1/admin/products/${productId}`)
       .set("Cookie", adminCookie)
+      .send({
+        ...fullProduct,
+        sizes: [{ size: "P", stockQuantity: 5, active: true }],
+        images: [{ kind: "existing", id: image1Id, alt: "Imagem 1" }],
+      })
       .expect(200);
-
-    // Soft delete de tamanho
-    await request(app.getHttpServer())
-      .delete(`/api/v1/admin/products/${productId}/sizes/${sizeId}`)
-      .set("Cookie", adminCookie)
-      .expect(200);
+    expect(trimmedRes.body.images).toEqual([
+      expect.objectContaining({ id: image1Id, position: 1 }),
+    ]);
+    expect(
+      trimmedRes.body.sizes.find((item: { size: string }) => item.size === "G").deletedAt,
+    ).not.toBeNull();
 
     // Soft delete de produto e tag
     await request(app.getHttpServer())

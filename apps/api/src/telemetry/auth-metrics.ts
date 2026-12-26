@@ -1,4 +1,5 @@
-import { getMeter } from "./telemetry.js";
+import { observeDuration } from "./duration.js";
+import { getMeter, withSpan } from "./telemetry.js";
 
 export type AuthMetricProvider = "google" | "microsoft" | "session";
 
@@ -19,27 +20,20 @@ const authOperationDuration = getMeter().createHistogram("auth.operation.duratio
   unit: "s",
 });
 
-export async function observeAuthOperation<T>(
+/** Envolve um caso de uso de autenticação em um span e registra contagem e duração. */
+export function traceAuthOperation<T>(
   provider: AuthMetricProvider,
   operation: AuthOperation,
+  spanName: string,
   fn: () => Promise<T>,
 ): Promise<T> {
-  const startedAt = process.hrtime.bigint();
-  let status: "ok" | "error" = "ok";
+  const labels = { "auth.provider": provider, "auth.operation": operation };
 
-  try {
-    return await fn();
-  } catch (error) {
-    status = "error";
-    throw error;
-  } finally {
-    const elapsedSeconds = Number(process.hrtime.bigint() - startedAt) / 1_000_000_000;
-    const attributes = {
-      "auth.provider": provider,
-      "auth.operation": operation,
-      status,
-    };
-    authOperationCount.add(1, attributes);
-    authOperationDuration.record(elapsedSeconds, attributes);
-  }
+  return observeDuration(
+    () => withSpan(spanName, labels, fn),
+    (elapsedSeconds, status) => {
+      authOperationCount.add(1, { ...labels, status });
+      authOperationDuration.record(elapsedSeconds, { ...labels, status });
+    },
+  );
 }

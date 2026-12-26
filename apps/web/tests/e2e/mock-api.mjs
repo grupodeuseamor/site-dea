@@ -3,18 +3,13 @@ import http from "node:http";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
-const PORT = Number(process.env.MOCK_API_PORT ?? 3101);
+const PORT = 3101;
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const { tags: TAGS, products: PRODUCTS } = JSON.parse(
   fs.readFileSync(path.join(__dirname, "fixtures.json"), "utf8"),
 );
 
-const ALLOWED_ORIGINS = new Set([
-  "http://127.0.0.1:3100",
-  "http://localhost:3100",
-  "http://127.0.0.1:3000",
-  "http://localhost:3000",
-]);
+const ALLOWED_ORIGINS = new Set(["http://127.0.0.1:3100"]);
 
 const AUTH_USER = {
   id: "01940000-0000-7000-8000-000000000001",
@@ -84,6 +79,89 @@ function validateProfilePayload(body) {
 const VALID_ACCESS_TOKEN = "valid-access-token";
 const ADMIN_ACCESS_TOKEN = "admin-access-token";
 const VALID_REFRESH_TOKEN_PREFIX = "valid-refresh-token";
+
+/** Produtos criados pelos testes; ficam fora da listagem para não interferir nos demais. */
+const createdProducts = new Map();
+let createdCount = 0;
+
+const TIMESTAMP = "2026-01-01T00:00:00.000Z";
+
+function toAdminTag(tag) {
+  return { ...tag, active: true, createdAt: TIMESTAMP, updatedAt: TIMESTAMP, deletedAt: null };
+}
+
+function toAdminProduct(id, body) {
+  return {
+    id,
+    slug: body.slug,
+    name: body.name,
+    description: body.description,
+    priceCents: body.priceCents,
+    active: body.active,
+    internalNote: body.internalNote ?? null,
+    sizes: body.sizes.map((item, index) => ({
+      ...item,
+      id: `${id}-size-${index}`,
+      available: item.active && item.stockQuantity > 0,
+      createdAt: TIMESTAMP,
+      updatedAt: TIMESTAMP,
+      deletedAt: null,
+    })),
+    images: [],
+    tags: TAGS.filter((tag) => body.tagIds?.includes(tag.id)).map(toAdminTag),
+    createdAt: TIMESTAMP,
+    updatedAt: TIMESTAMP,
+    deletedAt: null,
+  };
+}
+
+function handleAdminRequest(req, res, pathname) {
+  const token = parseCookies(req).dea_access;
+  if (token === VALID_ACCESS_TOKEN) {
+    sendProblem(res, 403, "Forbidden", "Acesso restrito a administradores.");
+    return;
+  }
+  if (token !== ADMIN_ACCESS_TOKEN) {
+    sendProblem(res, 401, "Unauthorized", "Sessão inválida ou expirada.");
+    return;
+  }
+
+  const save = (id, status) =>
+    readJsonBody(req).then((body) => {
+      const product = toAdminProduct(id, body);
+      createdProducts.set(id, product);
+      sendJson(res, status, product);
+    });
+
+  if (pathname === "/api/v1/admin/tags" && req.method === "GET") {
+    sendJson(res, 200, {
+      items: TAGS.map(toAdminTag),
+      meta: { page: 1, pageSize: 50, total: TAGS.length, totalPages: 1 },
+    });
+    return;
+  }
+  if (pathname === "/api/v1/admin/products" && req.method === "GET") {
+    sendJson(res, 200, { items: [], meta: { page: 1, pageSize: 20, total: 0, totalPages: 0 } });
+    return;
+  }
+  if (pathname === "/api/v1/admin/products" && req.method === "POST") {
+    createdCount += 1;
+    save(`01960000-0000-7000-8000-${String(createdCount).padStart(12, "0")}`, 201);
+    return;
+  }
+
+  const id = pathname.slice("/api/v1/admin/products/".length);
+  if (createdProducts.has(id) && req.method === "GET") {
+    sendJson(res, 200, createdProducts.get(id));
+    return;
+  }
+  if (createdProducts.has(id) && req.method === "PUT") {
+    save(id, 200);
+    return;
+  }
+
+  sendProblem(res, 404, "Not Found", "Recurso não encontrado.");
+}
 
 function applyCors(req, res) {
   const origin = req.headers.origin;
@@ -331,17 +409,8 @@ const server = http.createServer((req, res) => {
     return;
   }
 
-  if (pathname === "/api/v1/admin/products" && req.method === "GET") {
-    const token = parseCookies(req).dea_access;
-    if (token === VALID_ACCESS_TOKEN) {
-      sendProblem(res, 403, "Forbidden", "Acesso restrito a administradores.");
-      return;
-    }
-    if (token !== ADMIN_ACCESS_TOKEN) {
-      sendProblem(res, 401, "Unauthorized", "Sessão inválida ou expirada.");
-      return;
-    }
-    sendJson(res, 200, { items: [], meta: { page: 1, pageSize: 20, total: 0, totalPages: 0 } });
+  if (pathname.startsWith("/api/v1/admin/")) {
+    handleAdminRequest(req, res, pathname);
     return;
   }
 

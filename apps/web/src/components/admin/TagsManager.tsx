@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { createTagAction, deleteTagAction, updateTagAction } from "@/app/admin/actions";
 import { Button } from "@/components/ui/button";
-import { slugify } from "@/lib/money";
+import { slugify } from "@/lib/slug";
 import type { AdminTag } from "@/types/product";
 
 interface TagsManagerProps {

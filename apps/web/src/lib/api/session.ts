@@ -1,7 +1,7 @@
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { cache } from "react";
-import { getApiBaseUrl } from "@/lib/api/client";
+import { type ApiRequestOptions, type ApiResult, apiRequest } from "@/lib/api/client";
 import { type AuthUser, isAuthUser } from "@/lib/auth";
 
 export const ACCESS_COOKIE_NAME = "dea_access";
@@ -36,32 +36,26 @@ export async function accessCookieHeader(): Promise<string | undefined> {
   return `${ACCESS_COOKIE_NAME}=${token}`;
 }
 
+/** `apiRequest` com o cookie de sessão da requisição atual. */
+export async function authorizedRequest<T>(
+  path: string,
+  options: ApiRequestOptions = {},
+): Promise<ApiResult<T>> {
+  return apiRequest<T>(path, { ...options, cookie: await accessCookieHeader() });
+}
+
 /**
  * Usuário da sessão atual, deduplicado no mesmo request.
  * `null` cobre cookie ausente, sessão inválida e falha ao falar com a API.
  */
 export const getServerAuthUser = cache(async (): Promise<AuthUser | null> => {
-  const baseUrl = getApiBaseUrl();
   const cookie = await accessCookieHeader();
-  if (!baseUrl || !cookie) {
+  if (!cookie) {
     return null;
   }
 
-  try {
-    const response = await fetch(`${baseUrl}/auth/me`, {
-      method: "GET",
-      headers: { Accept: "application/json", Cookie: cookie },
-      cache: "no-store",
-      signal: AbortSignal.timeout(5000),
-    });
-    if (!response.ok) {
-      return null;
-    }
-    const data: unknown = await response.json();
-    return isAuthUser(data) ? data : null;
-  } catch {
-    return null;
-  }
+  const result = await apiRequest<unknown>("/auth/me", { cookie });
+  return result.ok && isAuthUser(result.data) ? result.data : null;
 });
 
 /** Interrompe a renderização admin e volta para a home quando a sessão não é ADMIN. */

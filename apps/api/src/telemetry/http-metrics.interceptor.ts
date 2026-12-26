@@ -6,9 +6,9 @@ import {
 } from "@nestjs/common";
 import type { Request, Response } from "express";
 import { type Observable, tap } from "rxjs";
+import { elapsedSecondsSince } from "./duration.js";
+import { UNMONITORED_PATHS } from "./service-info.js";
 import { getMeter } from "./telemetry.js";
-
-const IGNORED_PATHS = new Set(["/health/live", "/health/ready", "/metrics"]);
 
 interface RouteLike {
   path?: string;
@@ -34,14 +34,14 @@ export class HttpMetricsInterceptor implements NestInterceptor {
     const request = http.getRequest<Request>();
     const response = http.getResponse<Response>();
 
-    if (IGNORED_PATHS.has(request.path)) {
+    if (UNMONITORED_PATHS.has(request.path)) {
       return next.handle();
     }
 
     const startedAt = process.hrtime.bigint();
 
     const record = (): void => {
-      const elapsedSeconds = Number(process.hrtime.bigint() - startedAt) / 1_000_000_000;
+      const elapsedSeconds = elapsedSecondsSince(startedAt);
       const routeObj = request.route as RouteLike | undefined;
       const route =
         typeof routeObj?.path === "string" ? `${request.baseUrl}${routeObj.path}` : "unmatched";

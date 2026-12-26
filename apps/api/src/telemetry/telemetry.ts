@@ -6,14 +6,15 @@ import {
   type Tracer,
   trace,
 } from "@opentelemetry/api";
+import { SERVICE_NAME } from "./service-info.js";
 
-const SERVICE_NAME = process.env.OTEL_SERVICE_NAME || "dea-api";
+const INSTRUMENTATION_NAME = process.env.OTEL_SERVICE_NAME || SERVICE_NAME;
 
-export function getTracer(name = SERVICE_NAME): Tracer {
+export function getTracer(name = INSTRUMENTATION_NAME): Tracer {
   return trace.getTracer(name);
 }
 
-export function getMeter(name = SERVICE_NAME): Meter {
+export function getMeter(name = INSTRUMENTATION_NAME): Meter {
   return metrics.getMeter(name);
 }
 

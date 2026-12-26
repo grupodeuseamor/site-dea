@@ -8,6 +8,8 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vites
 import { AppModule } from "../src/app.module.js";
 import { AuthRepository } from "../src/auth/auth.repository.js";
 import { hashRefreshToken, issueAccessToken } from "../src/auth/auth.tokens.js";
+import type { OAuthProvider } from "../src/auth/oauth/oauth-provider.js";
+import { OAuthProviderRegistry } from "../src/auth/oauth/oauth-provider.registry.js";
 import {
   AuthProvider,
   type OAuthAccount,
@@ -16,8 +18,6 @@ import {
   UserRole,
 } from "../src/generated/prisma/client.js";
 import { PrismaService } from "../src/prisma/prisma.service.js";
-import type { OAuthProvider } from "../src/auth/oauth/oauth-provider.js";
-import { OAuthProviderRegistry } from "../src/auth/oauth/oauth-provider.registry.js";
 
 // O ConfigModule valida o ambiente no carregamento do AppModule (antes do beforeAll);
 // por isso o segredo precisa ser o mesmo definido em vitest.e2e.config.ts.

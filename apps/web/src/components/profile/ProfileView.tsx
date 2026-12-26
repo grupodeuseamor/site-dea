@@ -3,12 +3,12 @@
 import { Pencil } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
-import { useAuth } from "@/components/providers/AuthProvider";
 import { LinkedProviders } from "@/components/profile/LinkedProviders";
 import { LogoutButton } from "@/components/profile/LogoutButton";
 import { ProfileForm } from "@/components/profile/ProfileForm";
 import { ProfileInfo } from "@/components/profile/ProfileInfo";
 import { UserAvatar } from "@/components/profile/UserAvatar";
+import { useAuth } from "@/components/providers/AuthProvider";
 import { Button } from "@/components/ui/button";
 import { buildLoginPageHref } from "@/lib/auth";
 

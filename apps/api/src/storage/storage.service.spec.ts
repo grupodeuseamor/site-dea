@@ -73,8 +73,6 @@ describe("StorageService", () => {
 
   it("lança ServiceUnavailableException quando S3 não está configurado", async () => {
     const service = new StorageService(makeConfig());
-    expect(service.isConfigured).toBe(false);
-
     await expect(
       service.uploadImage(
         { mimetype: "image/png", size: PNG_HEADER.length, buffer: PNG_HEADER },

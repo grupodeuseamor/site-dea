@@ -6,14 +6,11 @@ import { ApiErrorState } from "@/components/shop/shared/ApiErrorState";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { listAdminProducts } from "@/lib/api/admin";
+import { firstValue } from "@/lib/api/query";
 import { formatCentsToBRL } from "@/lib/formatters";
 
 interface AdminProductsPageProps {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
-}
-
-function first(value: string | string[] | undefined): string | undefined {
-  return Array.isArray(value) ? value[0] : value;
 }
 
 function ListSkeleton() {
@@ -33,11 +30,11 @@ async function AdminProductsList({
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   const raw = await searchParams;
-  const search = first(raw.search)?.trim() || undefined;
-  const activeParam = first(raw.active);
+  const search = firstValue(raw.search)?.trim() || undefined;
+  const activeParam = firstValue(raw.active);
   const active = activeParam === "true" ? true : activeParam === "false" ? false : undefined;
-  const includeDeleted = first(raw.includeDeleted) === "true";
-  const page = Math.max(1, Number.parseInt(first(raw.page) ?? "1", 10) || 1);
+  const includeDeleted = firstValue(raw.includeDeleted) === "true";
+  const page = Math.max(1, Number.parseInt(firstValue(raw.page) ?? "1", 10) || 1);
 
   const result = await listAdminProducts({
     page,

@@ -96,13 +96,12 @@ describe("DEA API (e2e)", () => {
     });
   });
 
-  it("GET /api/v1 retorna Hello World com headers de segurança e requestId", async () => {
+  it("responde com headers de segurança e propaga o x-request-id", async () => {
     const res = await request(app.getHttpServer())
-      .get("/api/v1")
+      .get("/health/live")
       .set("x-request-id", "test-req-123")
       .expect(200);
 
-    expect(res.body).toEqual({ message: "Hello World" });
     expect(res.headers["x-content-type-options"]).toBe("nosniff");
     expect(res.headers["x-request-id"]).toBe("test-req-123");
   });

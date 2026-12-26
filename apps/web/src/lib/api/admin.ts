@@ -1,11 +1,6 @@
 import { connection } from "next/server";
-import {
-  type ApiRequestOptions,
-  type ApiResult,
-  apiRequest,
-  buildQueryString,
-} from "@/lib/api/client";
-import { accessCookieHeader, requireAdmin } from "@/lib/api/session";
+import { type ApiRequestOptions, type ApiResult, buildQueryString } from "@/lib/api/client";
+import { authorizedRequest, requireAdmin } from "@/lib/api/session";
 import type {
   AdminProduct,
   AdminStoreSettings,
@@ -20,10 +15,7 @@ async function adminRequest<T>(
   options: ApiRequestOptions = {},
 ): Promise<ApiResult<T>> {
   await requireAdmin();
-  return apiRequest<T>(path, {
-    ...options,
-    cookie: await accessCookieHeader(),
-  });
+  return authorizedRequest<T>(path, options);
 }
 
 export async function listAdminProducts(

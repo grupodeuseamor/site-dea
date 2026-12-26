@@ -44,8 +44,3 @@ export function buildWhatsAppUrl(
   if (!phone) return null;
   return `https://api.whatsapp.com/send?phone=${phone}&text=${encodeURIComponent(message)}`;
 }
-
-/** Corta o texto em `max` caracteres, terminando com "...". */
-export function truncateText(text: string, max = 50): string {
-  return text.length > max ? `${text.slice(0, max).trimEnd()}...` : text;
-}

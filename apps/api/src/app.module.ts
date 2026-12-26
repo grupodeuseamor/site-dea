@@ -4,8 +4,6 @@ import { ConfigModule, ConfigService } from "@nestjs/config";
 import { APP_FILTER, APP_GUARD, APP_INTERCEPTOR, APP_PIPE } from "@nestjs/core";
 import { ThrottlerGuard, ThrottlerModule } from "@nestjs/throttler";
 import { LoggerModule } from "nestjs-pino";
-import { AppController } from "./app.controller.js";
-import { AppService } from "./app.service.js";
 import { AuthModule } from "./auth/auth.module.js";
 import { ProblemDetailsFilter } from "./common/filters/problem-details.filter.js";
 import { type Env, validateEnv } from "./config/env.schema.js";
@@ -15,10 +13,9 @@ import { ProductsModule } from "./products/products.module.js";
 import { StorageModule } from "./storage/storage.module.js";
 import { StoreSettingsModule } from "./store-settings/store-settings.module.js";
 import { TagsModule } from "./tags/tags.module.js";
-import { HttpMetricsInterceptor } from "./telemetry/http-metrics.interceptor.js";
 import { serializeRequestForLog } from "./telemetry/http-log-serializers.js";
-
-const SILENT_LOG_PATHS = new Set(["/health/live", "/health/ready", "/metrics"]);
+import { HttpMetricsInterceptor } from "./telemetry/http-metrics.interceptor.js";
+import { UNMONITORED_PATHS } from "./telemetry/service-info.js";
 
 @Module({
   imports: [
@@ -57,7 +54,7 @@ const SILENT_LOG_PATHS = new Set(["/health/live", "/health/ready", "/metrics"]);
             autoLogging: {
               ignore: (req) => {
                 const url = (req.url ?? "").split("?")[0] ?? "";
-                return SILENT_LOG_PATHS.has(url);
+                return UNMONITORED_PATHS.has(url);
               },
             },
             ...(nodeEnv === "development"
@@ -96,9 +93,7 @@ const SILENT_LOG_PATHS = new Set(["/health/live", "/health/ready", "/metrics"]);
     ProductsModule,
     StoreSettingsModule,
   ],
-  controllers: [AppController],
   providers: [
-    AppService,
     {
       provide: APP_GUARD,
       useClass: ThrottlerGuard,

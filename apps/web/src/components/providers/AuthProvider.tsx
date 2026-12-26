@@ -5,9 +5,9 @@ import {
   type AuthUser,
   getPublicApiBaseUrl,
   isAuthUser,
-  readProblemDetails,
   type UpdateProfileInput,
 } from "@/lib/auth";
+import { readProblemDetails } from "@/lib/problem-details";
 
 export interface UpdateProfileResult {
   ok: boolean;

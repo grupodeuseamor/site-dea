@@ -4,9 +4,6 @@ import {
   AUTH_ERROR_MESSAGES,
   buildLoginPageHref,
   buildLoginUrl,
-  digitsOnly,
-  formatPhone,
-  formatPostalCode,
   getAuthErrorMessage,
   getFirstName,
   getPublicApiBaseUrl,
@@ -14,6 +11,7 @@ import {
   PROVIDER_LABELS,
   sanitizeReturnTo,
 } from "../src/lib/auth.ts";
+import { digitsOnly, formatPhone, formatPostalCode } from "../src/lib/br-format.ts";
 
 test("getPublicApiBaseUrl normaliza espaços e barras finais", () => {
   assert.equal(getPublicApiBaseUrl("  http://localhost:3001/// "), "http://localhost:3001");

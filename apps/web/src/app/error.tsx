@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useEffect } from "react";
 import { Button } from "@/components/ui/button";
 
-export default function GlobalError({ error, retry }: { error: unknown; retry: () => void }) {
+export default function RouteError({ error, retry }: { error: unknown; retry: () => void }) {
   useEffect(() => {
     console.error("[app] Erro inesperado na rota:", error);
   }, [error]);

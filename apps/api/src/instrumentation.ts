@@ -19,8 +19,7 @@ import {
   ATTR_SERVICE_VERSION,
 } from "@opentelemetry/semantic-conventions";
 import { setPrometheusExporter } from "./telemetry/prometheus.js";
-
-const IGNORED_TRACE_PATHS = new Set(["/health/live", "/health/ready", "/metrics"]);
+import { SERVICE_NAME, SERVICE_VERSION, UNMONITORED_PATHS } from "./telemetry/service-info.js";
 
 function parseOptionalBoolean(value: string | undefined): boolean | undefined {
   if (value === "true") return true;
@@ -40,7 +39,7 @@ const enableMetricsEndpoint =
   parseOptionalBoolean(process.env.ENABLE_METRICS_ENDPOINT) ?? nodeEnv !== "production";
 
 if (otelEnabled || enableMetricsEndpoint) {
-  const serviceName = process.env.OTEL_SERVICE_NAME?.trim() || "dea-api";
+  const serviceName = process.env.OTEL_SERVICE_NAME?.trim() || SERVICE_NAME;
 
   const metricReaders: IMetricReader[] = [];
 
@@ -64,7 +63,7 @@ if (otelEnabled || enableMetricsEndpoint) {
   const sdk = new NodeSDK({
     resource: resourceFromAttributes({
       [ATTR_SERVICE_NAME]: serviceName,
-      [ATTR_SERVICE_VERSION]: process.env.npm_package_version ?? "0.1.0",
+      [ATTR_SERVICE_VERSION]: process.env.npm_package_version ?? SERVICE_VERSION,
       [ATTR_DEPLOYMENT_ENVIRONMENT_NAME]: nodeEnv,
     }),
     ...(otelEnabled && otlpEndpoint
@@ -86,7 +85,7 @@ if (otelEnabled || enableMetricsEndpoint) {
       new HttpInstrumentation({
         ignoreIncomingRequestHook: (req) => {
           const path = (req.url ?? "").split("?")[0] ?? "";
-          return IGNORED_TRACE_PATHS.has(path);
+          return UNMONITORED_PATHS.has(path);
         },
       }),
       new ExpressInstrumentation(),

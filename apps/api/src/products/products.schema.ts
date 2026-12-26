@@ -14,27 +14,7 @@ import { adminTagResponseSchema, publicTagResponseSchema } from "../tags/tags.sc
 
 export const productSizeTypeSchema = z.enum(ProductSizeType);
 
-export const productSizeParamSchema = z.object({
-  productId: uuidSchema,
-  sizeId: uuidSchema,
-});
-
-export type ProductSizeParam = z.infer<typeof productSizeParamSchema>;
-
-export const productImageParamSchema = z.object({
-  productId: uuidSchema,
-  imageId: uuidSchema,
-});
-
-export type ProductImageParam = z.infer<typeof productImageParamSchema>;
-
 export const MAX_PRODUCT_IMAGES = 5;
-
-export const productIdParamSchema = z.object({
-  productId: uuidSchema,
-});
-
-export type ProductIdParam = z.infer<typeof productIdParamSchema>;
 
 export const createProductSizeSchema = z
   .object({
@@ -46,127 +26,55 @@ export const createProductSizeSchema = z
 
 export type CreateProductSizeInput = z.infer<typeof createProductSizeSchema>;
 
-export const updateProductSizeSchema = z
-  .object({
-    stockQuantity: z.number().int().min(0).optional(),
-    active: z.boolean().optional(),
-  })
-  .strict()
-  .refine((data) => Object.keys(data).length > 0, {
-    message: "Informe ao menos um campo para atualização.",
-  });
+const productNameSchema = z.string().trim().min(2).max(160);
+const productDescriptionSchema = z.string().trim().min(2).max(4000);
+const priceCentsSchema = z.number().int().min(0);
+const internalNoteSchema = z.string().trim().max(4000).nullable().optional();
+const imageAltSchema = z.string().trim().min(2).max(240);
 
-export type UpdateProductSizeInput = z.infer<typeof updateProductSizeSchema>;
+const productSizesSchema = z
+  .array(createProductSizeSchema)
+  .min(1, "Todo produto deve ter ao menos um tamanho (use UNICO quando não houver grade).")
+  .refine(
+    (sizes) => new Set(sizes.map((item) => item.size)).size === sizes.length,
+    "Lista de tamanhos não pode conter valores duplicados.",
+  );
 
-export const createProductImageSchema = z
-  .object({
-    url: imageUrlSchema,
-    alt: z.string().trim().min(2).max(240),
-    position: z.number().int().min(1).optional(),
-  })
-  .strict();
-
-export type CreateProductImageInput = z.infer<typeof createProductImageSchema>;
-
-export const updateProductImageSchema = z
-  .object({
-    url: imageUrlSchema.optional(),
-    alt: z.string().trim().min(2).max(240).optional(),
-  })
-  .strict()
-  .refine((data) => Object.keys(data).length > 0, {
-    message: "Informe ao menos um campo para atualização.",
-  });
-
-export type UpdateProductImageInput = z.infer<typeof updateProductImageSchema>;
-
-export const reorderProductImagesSchema = z
-  .object({
-    imageIds: z
-      .array(uuidSchema)
-      .min(1)
-      .refine((ids) => new Set(ids).size === ids.length, {
-        message: "Lista de imagens não pode conter IDs duplicados.",
-      }),
-  })
-  .strict();
-
-export type ReorderProductImagesInput = z.infer<typeof reorderProductImagesSchema>;
-
-export const replaceProductTagsSchema = z
-  .object({
-    tagIds: z.array(uuidSchema).refine((ids) => new Set(ids).size === ids.length, {
-      message: "Lista de tags não pode conter IDs duplicados.",
-    }),
-  })
-  .strict();
-
-export type ReplaceProductTagsInput = z.infer<typeof replaceProductTagsSchema>;
+const tagIdsSchema = z.array(uuidSchema).refine((ids) => new Set(ids).size === ids.length, {
+  message: "Lista de tags não pode conter IDs duplicados.",
+});
 
 export const createProductSchema = z
   .object({
-    name: z.string().trim().min(2).max(160),
+    name: productNameSchema,
     slug: slugSchema.optional(),
-    description: z.string().trim().min(2).max(4000),
-    priceCents: z.number().int().min(0),
+    description: productDescriptionSchema,
+    priceCents: priceCentsSchema,
     active: z.boolean().default(true),
-    internalNote: z.string().trim().max(4000).nullable().optional(),
-    sizes: z
-      .array(createProductSizeSchema)
-      .min(1, "Todo produto deve ter ao menos um tamanho (use UNICO quando não houver grade).")
-      .refine(
-        (sizes) => new Set(sizes.map((item) => item.size)).size === sizes.length,
-        "Lista de tamanhos não pode conter valores duplicados.",
-      ),
+    internalNote: internalNoteSchema,
+    sizes: productSizesSchema,
     images: z
       .array(
         z
           .object({
             url: imageUrlSchema,
-            alt: z.string().trim().min(2).max(240),
+            alt: imageAltSchema,
           })
           .strict(),
       )
       .max(MAX_PRODUCT_IMAGES, `Um produto pode ter no máximo ${MAX_PRODUCT_IMAGES} imagens.`)
       .optional(),
-    tagIds: z
-      .array(uuidSchema)
-      .refine((ids) => new Set(ids).size === ids.length, {
-        message: "Lista de tags não pode conter IDs duplicados.",
-      })
-      .optional(),
+    tagIds: tagIdsSchema.optional(),
   })
   .strict();
 
 export type CreateProductInput = z.infer<typeof createProductSchema>;
 
-export const updateProductSchema = z
-  .object({
-    name: z.string().trim().min(2).max(160).optional(),
-    slug: slugSchema.optional(),
-    description: z.string().trim().min(2).max(4000).optional(),
-    priceCents: z.number().int().min(0).optional(),
-    active: z.boolean().optional(),
-    internalNote: z.string().trim().max(4000).nullable().optional(),
-    tagIds: z
-      .array(uuidSchema)
-      .refine((ids) => new Set(ids).size === ids.length, {
-        message: "Lista de tags não pode conter IDs duplicados.",
-      })
-      .optional(),
-  })
-  .strict()
-  .refine((data) => Object.keys(data).length > 0, {
-    message: "Informe ao menos um campo para atualização.",
-  });
-
-export type UpdateProductInput = z.infer<typeof updateProductSchema>;
-
 const saveExistingProductImageSchema = z
   .object({
     kind: z.literal("existing"),
     id: uuidSchema,
-    alt: z.string().trim().min(2).max(240),
+    alt: imageAltSchema,
   })
   .strict();
 
@@ -174,7 +82,7 @@ const saveNewProductImageSchema = z
   .object({
     kind: z.literal("new"),
     url: imageUrlSchema,
-    alt: z.string().trim().min(2).max(240),
+    alt: imageAltSchema,
   })
   .strict();
 
@@ -187,19 +95,13 @@ export type SaveProductImageInput = z.infer<typeof saveProductImageSchema>;
 
 export const saveProductSchema = z
   .object({
-    name: z.string().trim().min(2).max(160),
+    name: productNameSchema,
     slug: slugSchema.optional(),
-    description: z.string().trim().min(2).max(4000),
-    priceCents: z.number().int().min(0),
+    description: productDescriptionSchema,
+    priceCents: priceCentsSchema,
     active: z.boolean(),
-    internalNote: z.string().trim().max(4000).nullable().optional(),
-    sizes: z
-      .array(createProductSizeSchema)
-      .min(1, "Todo produto deve ter ao menos um tamanho (use UNICO quando não houver grade).")
-      .refine(
-        (sizes) => new Set(sizes.map((item) => item.size)).size === sizes.length,
-        "Lista de tamanhos não pode conter valores duplicados.",
-      ),
+    internalNote: internalNoteSchema,
+    sizes: productSizesSchema,
     images: z
       .array(saveProductImageSchema)
       .max(MAX_PRODUCT_IMAGES, `Um produto pode ter no máximo ${MAX_PRODUCT_IMAGES} imagens.`)
@@ -210,9 +112,7 @@ export const saveProductSchema = z
         },
         { message: "Lista de imagens não pode conter IDs duplicados." },
       ),
-    tagIds: z.array(uuidSchema).refine((ids) => new Set(ids).size === ids.length, {
-      message: "Lista de tags não pode conter IDs duplicados.",
-    }),
+    tagIds: tagIdsSchema,
   })
   .strict();
 

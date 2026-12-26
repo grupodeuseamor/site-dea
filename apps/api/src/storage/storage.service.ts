@@ -147,10 +147,6 @@ export class StorageService {
     }
   }
 
-  get isConfigured(): boolean {
-    return this.s3Client !== null && this.bucket !== null;
-  }
-
   async uploadImage(
     file: UploadedFileLike | undefined,
     folder: UploadFolder,

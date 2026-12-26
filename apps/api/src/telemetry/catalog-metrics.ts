@@ -1,15 +1,10 @@
-import { getMeter } from "./telemetry.js";
+import type { Attributes } from "@opentelemetry/api";
+import { observeDuration } from "./duration.js";
+import { getMeter, withSpan } from "./telemetry.js";
 
-export type CatalogEntity = "product" | "product_size" | "product_image" | "tag" | "store_settings";
+export type CatalogEntity = "product" | "tag" | "store_settings";
 
-export type CatalogOperation =
-  | "list"
-  | "get"
-  | "create"
-  | "update"
-  | "delete"
-  | "reorder"
-  | "replace_tags";
+export type CatalogOperation = "list" | "get" | "create" | "update" | "delete";
 
 const catalogOperationCount = getMeter().createCounter("catalog.operation.count", {
   description: "Total de operações executadas no domínio de catálogo",
@@ -20,36 +15,21 @@ const catalogOperationDuration = getMeter().createHistogram("catalog.operation.d
   unit: "s",
 });
 
-const dbHealthcheckDuration = getMeter().createHistogram("db.healthcheck.duration", {
-  description: "Duração do ping de saúde no PostgreSQL em segundos",
-  unit: "s",
-});
-
-export async function observeCatalogOperation<T>(
+/** Envolve um caso de uso do catálogo em um span e registra contagem e duração. */
+export function traceCatalogOperation<T>(
   entity: CatalogEntity,
   operation: CatalogOperation,
+  spanName: string,
   fn: () => Promise<T>,
+  spanAttributes: Attributes = {},
 ): Promise<T> {
-  const startedAt = process.hrtime.bigint();
-  let status: "ok" | "error" = "ok";
+  const labels = { "catalog.entity": entity, "catalog.operation": operation };
 
-  try {
-    return await fn();
-  } catch (error) {
-    status = "error";
-    throw error;
-  } finally {
-    const elapsedSeconds = Number(process.hrtime.bigint() - startedAt) / 1_000_000_000;
-    const attributes = {
-      "catalog.entity": entity,
-      "catalog.operation": operation,
-      status,
-    };
-    catalogOperationCount.add(1, attributes);
-    catalogOperationDuration.record(elapsedSeconds, attributes);
-  }
-}
-
-export function recordDbHealthcheckDuration(elapsedSeconds: number, status: "ok" | "error"): void {
-  dbHealthcheckDuration.record(elapsedSeconds, { status });
+  return observeDuration(
+    () => withSpan(spanName, { ...labels, ...spanAttributes }, fn),
+    (elapsedSeconds, status) => {
+      catalogOperationCount.add(1, { ...labels, status });
+      catalogOperationDuration.record(elapsedSeconds, { ...labels, status });
+    },
+  );
 }

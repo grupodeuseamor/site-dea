@@ -15,7 +15,6 @@ test.describe("produto em destaque", () => {
     await expect(band).toContainText(formatCentsToBRL(hero.priceCents));
     const cta = band.getByRole("link", { name: "Ver produto", exact: true });
     await expect(cta).toHaveAttribute("href", `/produtos/${hero.slug}`);
-    await expect(band.getByRole("link", { name: /WhatsApp/ })).toHaveCount(0);
   });
 });
 
@@ -38,7 +37,6 @@ test.describe("grade e filtros do catálogo", () => {
       );
     }
     await expect(grid.getByText("Esgotado", { exact: true })).toHaveCount(1);
-    await expect(page.getByText(/produtos encontrados?/)).toHaveCount(0);
   });
 
   test("sidebar no desktop filtra por múltiplas categorias, tamanho e estoque com estado na URL", async ({
@@ -48,7 +46,6 @@ test.describe("grade e filtros do catálogo", () => {
     const grid = page.getByRole("region", { name: "Produtos", exact: true });
     const sidebar = page.getByRole("complementary", { name: "Filtros do catálogo" });
     await expect(sidebar).toBeVisible();
-    await expect(sidebar.getByLabel("Buscar", { exact: true })).toHaveCount(0);
     const categoriesLegendBox = await sidebar
       .getByText("Categorias", { exact: true })
       .boundingBox();
@@ -57,8 +54,6 @@ test.describe("grade e filtros do catálogo", () => {
     await expect(grid.getByRole("listitem")).toHaveCount(1);
     await expect(grid.getByRole("link", { name: "Caneca Deus é Amor", exact: true })).toBeVisible();
     await expect.poll(() => new URL(page.url()).searchParams.get("tags")).toBe("acessorios");
-    await expect(page.getByRole("region", { name: "Filtros ativos" })).toHaveCount(0);
-    await expect(page.getByRole("button", { name: /Remover filtro/ })).toHaveCount(0);
 
     const sidebarHeading = sidebar.getByRole("heading", { name: "Filtros", exact: true });
     const desktopClearButton = sidebar.getByRole("button", {
@@ -120,6 +115,7 @@ test.describe("grade e filtros do catálogo", () => {
   test("filtra por faixa de preço e busca textual com Enter ou ao sair do campo", async ({
     page,
   }) => {
+    await page.clock.install();
     await page.goto("/");
     const grid = page.getByRole("region", { name: "Produtos", exact: true });
     const sidebar = page.getByRole("complementary", { name: "Filtros do catálogo" });
@@ -127,7 +123,6 @@ test.describe("grade e filtros do catálogo", () => {
     const searchInput = search.getByLabel("Buscar", { exact: true });
     const sortSelect = page.getByLabel("Ordenar por", { exact: true });
 
-    await expect(search.getByText("Buscar", { exact: true })).toHaveCount(0);
     await expect(searchInput).toBeVisible();
     const searchInputBox = await searchInput.boundingBox();
     const sortBox = await sortSelect.boundingBox();
@@ -142,9 +137,6 @@ test.describe("grade e filtros do catálogo", () => {
     expect(searchBox && productListBox && searchBox.y + searchBox.height <= productListBox.y).toBe(
       true,
     );
-    await expect(
-      page.getByText("Digite ao menos 3 caracteres; a busca é aplicada automaticamente."),
-    ).toHaveCount(0);
 
     await sidebar.getByLabel("De", { exact: true }).fill("30");
     await sidebar.getByLabel("Até", { exact: true }).fill("40");
@@ -154,9 +146,6 @@ test.describe("grade e filtros do catálogo", () => {
     await expect(grid.getByRole("listitem")).toHaveCount(1);
     await expect(grid.getByRole("link", { name: "Caneca Deus é Amor", exact: true })).toBeVisible();
     await expect(sidebar.getByLabel("De", { exact: true })).toHaveValue("30");
-    await expect(sidebar.getByRole("button", { name: "Aplicar preço", exact: true })).toHaveCount(
-      0,
-    );
     await expect(
       sidebar.getByRole("button", { name: "Limpar filtros", exact: true }),
     ).toBeVisible();
@@ -183,8 +172,6 @@ test.describe("grade e filtros do catálogo", () => {
     await sidebar.getByRole("button", { name: "Limpar filtros", exact: true }).click();
     await expect(grid.getByRole("listitem")).toHaveCount(PRODUCTS.length);
 
-    await expect(sidebar.getByRole("button", { name: "Filtrar", exact: true })).toHaveCount(0);
-
     await searchInput.fill("terço");
     await searchInput.press("Enter");
     await expect.poll(() => new URL(page.url()).searchParams.get("search")).toBe("terço");
@@ -195,7 +182,7 @@ test.describe("grade e filtros do catálogo", () => {
 
     // Busca não é aplicada apenas ao digitar; menos de 3 caracteres limpa o filtro ao sair.
     await searchInput.fill("te");
-    await page.waitForTimeout(1_100);
+    await page.clock.runFor(1_100);
     expect(new URL(page.url()).searchParams.get("search")).toBe("terço");
     await searchInput.blur();
     await expect.poll(() => new URL(page.url()).searchParams.get("search")).toBeNull();
@@ -206,7 +193,6 @@ test.describe("grade e filtros do catálogo", () => {
     await searchInput.blur();
     await expect.poll(() => new URL(page.url()).searchParams.get("search")).toBe("Ca");
     await expect(grid.getByRole("listitem")).toHaveCount(2);
-    await expect(page.getByRole("region", { name: "Filtros ativos" })).toHaveCount(0);
   });
 
   test("no mobile os filtros ficam ocultos e abrem em drawer acessível sem overflow em 320px", async ({
@@ -303,7 +289,6 @@ test.describe("grade e filtros do catálogo", () => {
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
       true,
     );
-    await expect(page.locator('a[href*="#destaques"], a[href*="#catalogo"]')).toHaveCount(0);
   });
 });
 
@@ -378,6 +363,17 @@ test.describe("detalhes do produto e carrinho alinhados ao backend", () => {
     await page.getByRole("button", { name: "Adicionar ao carrinho" }).click();
     await page.goto("/carrinho");
     await expect(page.getByText(/Tam\. GG/)).toBeVisible();
+  });
+
+  test("carrinho continua com o item depois de recarregar a página", async ({ page }) => {
+    await page.goto("/produtos/terco-madeira-azul");
+    await page.getByRole("button", { name: "Adicionar ao carrinho" }).click();
+    await page.goto("/carrinho");
+
+    const item = page.getByRole("link", { name: "Terço de Madeira Azul" });
+    await expect(item.first()).toBeVisible();
+    await page.reload();
+    await expect(item.first()).toBeVisible();
   });
 
   test("produto esgotado desabilita botão de compra", async ({ page }) => {

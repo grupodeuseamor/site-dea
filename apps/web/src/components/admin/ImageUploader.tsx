@@ -5,16 +5,14 @@ import Image from "next/image";
 import { useEffect, useId, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import {
-  ACCEPTED_IMAGE_MIME_TYPES,
   ACCEPTED_IMAGE_TYPES,
   createFileDraft,
   type DraftImage,
-  MAX_IMAGE_SIZE_BYTES,
+  getImageFileIssue,
+  imageTooLargeMessage,
   MAX_PRODUCT_IMAGES,
   revokeDraftPreview,
 } from "@/lib/admin/image-drafts";
-
-export type { DraftImage };
 
 interface ImageUploaderProps {
   images: DraftImage[];
@@ -61,14 +59,13 @@ export function ImageUploader({
     if (!multiple) {
       const file = files[0];
       if (!file) return;
-      if (
-        !ACCEPTED_IMAGE_MIME_TYPES.includes(file.type as (typeof ACCEPTED_IMAGE_MIME_TYPES)[number])
-      ) {
+      const issue = getImageFileIssue(file);
+      if (issue === "format") {
         setError("Formato inválido. Envie apenas JPG, PNG, WebP ou GIF.");
         return;
       }
-      if (file.size > MAX_IMAGE_SIZE_BYTES) {
-        setError(`"${file.name}" ultrapassa o limite de 5 MB.`);
+      if (issue === "size") {
+        setError(imageTooLargeMessage(file.name));
         return;
       }
       for (const previous of images) {
@@ -91,14 +88,13 @@ export function ImageUploader({
 
     const added: DraftImage[] = [];
     for (const file of candidates) {
-      if (
-        !ACCEPTED_IMAGE_MIME_TYPES.includes(file.type as (typeof ACCEPTED_IMAGE_MIME_TYPES)[number])
-      ) {
+      const issue = getImageFileIssue(file);
+      if (issue === "format") {
         errors.push(`"${file.name}": formato inválido. Use JPG, PNG, WebP ou GIF.`);
         continue;
       }
-      if (file.size > MAX_IMAGE_SIZE_BYTES) {
-        errors.push(`"${file.name}" ultrapassa o limite de 5 MB.`);
+      if (issue === "size") {
+        errors.push(imageTooLargeMessage(file.name));
         continue;
       }
       added.push(createFileDraft(file));

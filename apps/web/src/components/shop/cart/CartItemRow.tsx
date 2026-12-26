@@ -7,8 +7,7 @@ import { MAX_QUANTITY } from "@/components/providers/CartProvider";
 import { ON_LINE } from "@/components/shop/cart/notebook";
 import { QuantityStepper } from "@/components/shop/cart/QuantityStepper";
 import { Button } from "@/components/ui/button";
-import { formatCentsToBRL } from "@/lib/formatters";
-import { truncateText } from "@/lib/whatsapp";
+import { formatCentsToBRL, truncateText } from "@/lib/formatters";
 import type { CartItem } from "@/types/cart";
 
 interface CartItemRowProps {

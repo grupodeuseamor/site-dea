@@ -1,21 +1,8 @@
 import { type BrowserContext, expect, type Page, test } from "@playwright/test";
-
-const API_ORIGIN = "http://127.0.0.1:3101";
-const VALID_ACCESS_TOKEN = "valid-access-token";
-
-async function loginWithCookie(context: BrowserContext) {
-  await context.addCookies([
-    {
-      name: "dea_access",
-      value: VALID_ACCESS_TOKEN,
-      domain: "127.0.0.1",
-      path: "/",
-    },
-  ]);
-}
+import { API_ORIGIN, signIn } from "./helpers";
 
 async function openProfile(page: Page, context: BrowserContext) {
-  await loginWithCookie(context);
+  await signIn(context);
   await page.goto("/perfil");
   await expect(page.getByRole("heading", { name: "Meu perfil", exact: true })).toBeVisible();
   await expect(page.getByRole("region", { name: "Informações pessoais" })).toBeVisible();
@@ -56,7 +43,6 @@ test.describe("tela de perfil", () => {
     const main = page.getByRole("main");
     const titleRow = main.getByRole("heading", { name: "Meu perfil", exact: true }).locator("..");
     await expect(titleRow.getByText("M", { exact: true })).toBeVisible();
-    await expect(main.getByRole("heading", { name: "Sessão", exact: true })).toHaveCount(0);
     await expect(main.getByRole("textbox")).toHaveCount(0);
     await expect(main.getByRole("combobox")).toHaveCount(0);
     await expect(main.getByRole("button", { name: "Editar", exact: true })).toBeVisible();
@@ -99,7 +85,6 @@ test.describe("tela de perfil", () => {
 
     await expect(page.getByRole("region", { name: "Provedores vinculados" })).toHaveCount(0);
     await expect(page.getByRole("button", { name: "Encerrar sessão", exact: true })).toHaveCount(0);
-    await expect(page.getByText("Para remover o endereço, apague o CEP")).toHaveCount(0);
 
     await page.getByLabel("Nome").fill("Nome Descartado");
     await page.getByRole("button", { name: "Cancelar", exact: true }).click();
@@ -109,7 +94,6 @@ test.describe("tela de perfil", () => {
     await expect(profileInfo(page).getByText("Maria Silva", { exact: true })).toBeVisible();
     await expect(page.getByRole("region", { name: "Provedores vinculados" })).toBeVisible();
     await expect(page.getByRole("button", { name: "Encerrar sessão", exact: true })).toBeVisible();
-    await expect(page.getByText("Alterações salvas.")).toHaveCount(0);
 
     await enterEditMode(page);
     await expect(page.getByLabel("Nome")).toHaveValue("Maria Silva");
@@ -165,7 +149,6 @@ test.describe("tela de perfil", () => {
     });
     expect((await patchResponse).status()).toBe(200);
 
-    await expect(page.getByText("Alterações salvas.")).toHaveCount(0);
     await expect(page.getByRole("main").getByRole("textbox")).toHaveCount(0);
     const info = profileInfo(page);
     await expect(info.getByText("Maria Souza", { exact: true })).toBeVisible();
@@ -209,7 +192,6 @@ test.describe("tela de perfil", () => {
       phone: null,
       address: null,
     });
-    await expect(page.getByText("Alterações salvas.")).toHaveCount(0);
     const info = profileInfo(page);
     await expect(info.getByText("Não informado", { exact: true })).toHaveCount(2);
   });

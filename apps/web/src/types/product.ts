@@ -147,22 +147,6 @@ export interface CreateProductSizePayload {
   active: boolean;
 }
 
-export interface UpdateProductSizePayload {
-  stockQuantity?: number;
-  active?: boolean;
-}
-
-export interface CreateProductImagePayload {
-  url: string;
-  alt: string;
-  position?: number;
-}
-
-export interface UpdateProductImagePayload {
-  url?: string;
-  alt?: string;
-}
-
 export interface CreateProductPayload {
   name: string;
   slug?: string;
@@ -172,16 +156,6 @@ export interface CreateProductPayload {
   internalNote?: string | null;
   sizes: CreateProductSizePayload[];
   images?: Array<{ url: string; alt: string }>;
-  tagIds?: string[];
-}
-
-export interface UpdateProductPayload {
-  name?: string;
-  slug?: string;
-  description?: string;
-  priceCents?: number;
-  active?: boolean;
-  internalNote?: string | null;
   tagIds?: string[];
 }
 

@@ -10,15 +10,15 @@ Este arquivo define as regras de arquitetura, padrões de código e diretrizes d
 ## 1. Visão Geral do Projeto (Escopo do MVP)
 - **Objetivo:** Vitrine virtual com carrinho de compras para venda de produtos do grupo de jovens (camisetas, terços, moletons, ecobags, bonés, etc.).
 - **Modelo de negócio e fechamento:** 
-  - Os produtos ficam catalogados em um arquivo local `apps/web/src/data/products.json`.
-  - Cada produto tem **1 ou 2 imagens** (podendo ser locais em `apps/web/public` ou URLs externas de CDN/S3).
+  - Produtos, tags e destaque da home vêm da API (`apps/api`, PostgreSQL); a área `/admin` faz o cadastro.
+  - Cada produto tem até **5 imagens** (no bucket S3 ou URLs externas).
   - O usuário pode adicionar múltiplos itens ao **carrinho de compras**, com persistência no `localStorage`.
   - Ao clicar em confirmar o pedido, o sistema gera uma mensagem consolidada com todos os itens e valor total, abrindo o **WhatsApp** de quem atende os pedidos do grupo.
   - A combinação do pagamento e entrega acontece presencialmente no encontro de quinta-feira.
 - **Stack Tecnológica:**
   - **Monorepo:** npm workspaces (`apps/web` e `apps/api`) com Biome único na raiz
   - **Frontend (`@dea/web`):** Next.js 16+ (App Router com Turbopack sob `apps/web/src/`), React 19, TypeScript 5+ (modo estrito), Tailwind CSS v4 (`apps/web/src/app/globals.css`), shadcn/ui (Radix UI + CVA)
-  - **Backend (`@dea/api`):** NestJS 12+ (ESM puro em `apps/api/src/`), Swagger em `/docs`, TypeScript 5+ (modo estrito)
+  - **Backend (`@dea/api`):** NestJS 12+ (ESM puro em `apps/api/src/`), Prisma 7 + PostgreSQL, Swagger em `/docs`, TypeScript 5+ (modo estrito)
 
 ---
 
@@ -76,34 +76,22 @@ site-dea/
 │   ├── web/                  # Frontend Next.js 16 (@dea/web, porta 3000)
 │   │   ├── public/           # Ativos estáticos e imagens locais
 │   │   ├── src/
-│   │   │   ├── app/          # Rotas e páginas (Next.js App Router)
-│   │   │   │   ├── layout.tsx    # Shell global e fontes Google
-│   │   │   │   ├── globals.css   # Configuração do Tailwind v4 (@theme)
-│   │   │   │   └── page.tsx      # Vitrine principal
-│   │   │   ├── components/
-│   │   │   │   ├── ui/       # Primitivas visuais genéricas (Button, Badge, Card, Sheet)
-│   │   │   │   ├── shop/     # Componentes de domínio (ProductCard, ProductGrid, CartDrawer)
-│   │   │   │   └── providers/# CartProvider.tsx: contexto + hook useCart com localStorage
-│   │   │   ├── config/       # Configurações (ex.: home.ts)
-│   │   │   ├── types/        # Contratos TypeScript (product.ts, cart.ts)
-│   │   │   ├── data/         # Catálogo estático em JSON (products.json)
-│   │   │   └── lib/          # Utilitários puros (whatsapp.ts, formatters.ts)
-│   │   ├── tests/            # Testes unitários (node:test) e e2e (Playwright)
+│   │   │   ├── app/          # Rotas (App Router), Server Actions e route handlers
+│   │   │   ├── components/   # ui/, shop/, admin/, profile/, providers/, decor/, icons/
+│   │   │   ├── config/       # contact.ts e site.ts
+│   │   │   ├── types/        # product.ts, cart.ts
+│   │   │   └── lib/          # api/, admin/ e utilitários puros (whatsapp, formatters...)
+│   │   ├── tests/            # Unitários (node:test) e e2e/ (Playwright)
 │   │   ├── components.json   # Config do shadcn/ui
 │   │   ├── next.config.ts
 │   │   ├── playwright.config.ts
 │   │   └── tsconfig.json
 │   └── api/                  # Backend NestJS 12 (@dea/api, porta 3001)
-│       ├── src/
-│       │   ├── app.controller.ts
-│       │   ├── app.module.ts
-│       │   ├── app.service.ts
-│       │   └── main.ts       # Bootstrap + CORS + Swagger em /docs
-│       ├── nest-cli.json
-│       ├── tsconfig.build.json
+│       ├── prisma/           # schema.prisma, migrations e seed
+│       ├── src/              # main.ts, app.module.ts e um diretório por módulo
+│       ├── test/             # e2e
 │       └── tsconfig.json
-├── docs/                     # Documentação de arquitetura e design
-│   └── design/               # Modelos de referência (design.html, galeria.html)
+├── docs/                     # Arquitetura e referências de design
 ├── biome.json                # Lint e formatação únicos com overrides por app
 ├── package.json              # Workspaces + scripts raiz
 └── package-lock.json         # Lockfile único
@@ -131,9 +119,9 @@ site-dea/
 
 3. **Desacoplamento do WhatsApp (`apps/web/src/lib/whatsapp.ts`):**
    - A interface do carrinho nunca deve concatenar strings de URL diretamente.
-   - Centralize a função geradora de URL (`buildWhatsAppCartUrl(items, total)`) em `apps/web/src/lib/whatsapp.ts`.
+   - A mensagem (`buildWhatsAppOrderMessage`) e a URL (`buildWhatsAppUrl`) ficam em `apps/web/src/lib/whatsapp.ts`.
 
-4. **Imagens Flexíveis (1 ou 2 por produto):**
+4. **Imagens Flexíveis (até 5 por produto):**
    - Não acople a aplicação a um único provedor de imagens. O campo de imagem deve aceitar `/images/...` ou URLs completas `https://...`.
    - Utilize o componente `<Image />` do `next/image`.
 
@@ -197,7 +185,7 @@ As variáveis semânticas do shadcn (`--primary`, `--background`...) estão mape
 | `text-destructive` | `dea-heart` |
 | `ring-ring` (foco) | `dea-blue` |
 
-Fora de `ui/`, continue usando as classes `dea-*` normalmente. Componentes shadcn instalados hoje: **`button`** (`src/components/ui/button.tsx`).
+Fora de `ui/`, continue usando as classes `dea-*` normalmente. Primitivas instaladas hoje em `src/components/ui/`: **`button`**, **`sheet`** e **`skeleton`**.
 
 > **Nota de estilo:** o CLI `init` usou o preset `radix-nova` (`components.json` → `"style": "radix-nova"`), que gera componentes com `radix-ui` unificado, pacote `cn` e ícones `lucide-react`.
 

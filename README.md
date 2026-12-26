@@ -9,12 +9,12 @@ O frontend funciona como uma vitrine virtual com carrinho de compras integrado, 
 
 ---
 
-## 🛍️ Modelo do MVP
+## 🛍️ Como funciona
 
-1. **Catálogo de Produtos:** Dados centralizados em `apps/web/src/data/products.json`.
-2. **Imagens:** Cada produto conta com 1 ou 2 imagens (armazenadas localmente em `apps/web/public/` ou hospedadas externamente em bucket S3/CDN).
-3. **Carrinho de Compras:** Salva os itens selecionados no `localStorage` do navegador para não perder o pedido caso a página recarregue.
-4. **Fechamento via WhatsApp:** O botão de confirmação compila a lista de itens e o valor total em uma mensagem pronta enviada para o WhatsApp do grupo, onde é combinada a entrega e o pagamento presencial no encontro de quinta-feira.
+1. **Catálogo:** produtos, tags e destaque da home vêm da API (PostgreSQL), com até 5 imagens por produto.
+2. **Carrinho:** salvo no `localStorage` do navegador.
+3. **Fechamento via WhatsApp:** o pedido vira uma mensagem pronta; entrega e pagamento são combinados no encontro de quinta-feira.
+4. **Conta e administração:** login com Google, perfil e área `/admin` para produtos, tags e destaque.
 
 ---
 
@@ -44,15 +44,14 @@ npm run dev:web
 npm run dev:api
 
 # Validar lint, formatação, tipos, testes e build
-npm run lint
-npm run format:check
+npm run lint:ci
 npm run typecheck
 npm test
 npm run build
 ```
 
 - **Frontend:** [http://localhost:3000](http://localhost:3000)
-- **API (v1):** [http://localhost:3001/api/v1](http://localhost:3001/api/v1) (`GET /api/v1` retorna `{ "message": "Hello World" }`)
+- **API (v1):** [http://localhost:3001/api/v1](http://localhost:3001/api/v1)
 - **Health probes:** [http://localhost:3001/health/live](http://localhost:3001/health/live) e [http://localhost:3001/health/ready](http://localhost:3001/health/ready)
 - **Swagger (OpenAPI):** [http://localhost:3001/docs](http://localhost:3001/docs) (JSON em `/docs-json`)
 - **Métricas Prometheus:** [http://localhost:3001/metrics](http://localhost:3001/metrics) (quando `ENABLE_METRICS_ENDPOINT=true` e iniciado com `start`/`dev:otel`)
@@ -74,6 +73,7 @@ Configure `DATABASE_URL` e descomente `OTEL_EXPORTER_OTLP_ENDPOINT=http://localh
 | Variável | Obrigatória | Uso |
 | --- | --- | --- |
 | `NEXT_PUBLIC_WHATSAPP_NUMBER` | Recomendada | Número que recebe os pedidos do carrinho, só dígitos (DDI + DDD + número), ex.: `5544999701412`. Sem ela, o carrinho esconde o botão "Confirmar pelo WhatsApp" e mostra um aviso. |
+| `API_URL` | Obrigatória em produção | URL versionada da API (ex.: `http://localhost:3001/api/v1`), usada só no servidor. |
 | `NEXT_PUBLIC_API_URL` | Recomendada para login | URL pública da API sem `/api/v1` (ex.: `http://localhost:3001`). Usada pelo navegador para iniciar o login Google e renovar/encerrar a sessão. Sem ela, `/login` mostra aviso de indisponibilidade. |
 
 Na Vercel, configure o **Root Directory** para `apps/web` e cadastre as variáveis em **Settings → Environment Variables** (Production e Preview). Por serem `NEXT_PUBLIC_`, os valores entram no bundle no build: depois de mudar, faça um novo deploy.
@@ -106,16 +106,18 @@ Na Vercel, configure o **Root Directory** para `apps/web` e cadastre as variáve
 
 ### Home e produto em destaque
 
-A home abre com o produto definido por `featuredHeroProductId` em [`apps/web/src/config/home.ts`](apps/web/src/config/home.ts) e, logo abaixo, mostra a grade com todo o catálogo. O CTA do destaque e os cards da grade levam para `/produtos/[slug]`. IDs inexistentes, produtos inativos ou sem variação disponível ocultam a faixa; `undefined` desativa o destaque.
+A home abre com o produto escolhido em `/admin/destaque` e, logo abaixo, mostra a grade com filtros. Produtos inativos ou sem estoque ocultam a faixa.
 
 ### Testes
 
 Use Node.js 24+ (declarado em `engines` e `.nvmrc`).
 
-- `npm test` (ou `npm run test:specs`) executa os testes unitários dos workspaces (`apps/web/tests/featured-product.test.mjs`, via `node:test`).
-- `npm run test:e2e` valida a home no Chromium do Playwright (`npx playwright install chromium` antes da primeira execução). O servidor de testes usa a porta `3100` e um número fictício próprio.
+- `npm test`: testes unitários dos dois workspaces (Vitest na API, `node:test` no web).
+- `npm run test:e2e --workspace=@dea/api`: e2e HTTP da API, sem banco.
+- `npm run ci:e2e-db`: e2e da API com PostgreSQL real (banco `dea_test`).
+- `npm run test:e2e`: e2e do web no Chromium (`npx playwright install chromium` antes da primeira execução). Usa uma API falsa na porta `3101` e o web na `3100`. Ainda não roda no CI.
 
-O Next 16 não permite dois `next dev` no mesmo diretório: pare o `npm run dev` / `npm run dev:web` antes de rodar `npm run test:e2e` (o Playwright sobe o servidor de testes sozinho).
+O Next 16 não permite dois `next dev` no mesmo diretório: pare o `npm run dev` / `npm run dev:web` antes de rodar o e2e do web.
 
 ---
 
@@ -159,21 +161,14 @@ Todos os desenvolvedores e assistentes de inteligência artificial (Cursor, Copi
 site-dea/
 ├── apps/
 │   ├── web/                  # Frontend Next.js 16 (@dea/web)
-│   │   ├── public/           # Ativos estáticos e imagens locais
-│   │   ├── src/
-│   │   │   ├── app/          # Rotas e páginas (Next.js App Router)
-│   │   │   ├── components/
-│   │   │   │   ├── ui/       # Primitivas visuais genéricas (estilo shadcn/ui)
-│   │   │   │   ├── shop/     # Componentes específicos da vitrine e carrinho
-│   │   │   │   └── providers/# CartProvider.tsx: contexto + hook useCart com localStorage
-│   │   │   ├── config/       # Configurações da aplicação (home.ts)
-│   │   │   ├── types/        # Contratos e tipos TypeScript (product.ts, cart.ts)
-│   │   │   ├── data/         # Catálogo de produtos em JSON (products.json)
-│   │   │   └── lib/          # Funções utilitárias (gerador WhatsApp, formatadores)
-│   │   └── tests/            # Testes unitários e Playwright e2e
+│   │   ├── public/
+│   │   ├── src/              # app, components, config, lib, types
+│   │   └── tests/            # unitários (*.test.mjs) e e2e/ (Playwright)
 │   └── api/                  # Backend NestJS 12 (@dea/api)
-│       └── src/              # Módulo principal, controller, service e Swagger
-├── docs/                     # Documentação e guias de arquitetura
-├── biome.json                # Configuração única de lint e formatação
-└── package.json              # Workspaces e scripts raiz
+│       ├── prisma/           # schema, migrations e seed
+│       ├── src/              # auth, products, tags, storage, store-settings...
+│       └── test/             # e2e
+├── docs/
+├── biome.json
+└── package.json
 ```

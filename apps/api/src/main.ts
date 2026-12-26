@@ -8,6 +8,7 @@ import { Logger } from "nestjs-pino";
 import { AppModule } from "./app.module.js";
 import { setupOpenApi } from "./common/openapi/setup-openapi.js";
 import type { Env } from "./config/env.schema.js";
+import { SERVICE_VERSION } from "./telemetry/service-info.js";
 
 async function bootstrap(): Promise<void> {
   const app = await NestFactory.create(AppModule, { bufferLogs: true });
@@ -46,7 +47,7 @@ async function bootstrap(): Promise<void> {
 
   setupOpenApi(app, {
     enabled: enableDocs,
-    version: "0.1.0",
+    version: SERVICE_VERSION,
   });
 
   app.enableShutdownHooks();
