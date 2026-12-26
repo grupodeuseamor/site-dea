@@ -57,7 +57,7 @@ export default async function ProductPage({ params }: ProductPageProps) {
     }
 
     return (
-      <main className="mx-auto flex max-w-4xl flex-col gap-4 px-3 pt-2 pb-10 sm:px-4">
+      <main className="mx-auto flex max-w-4xl flex-col gap-4 px-3 pt-2 pb-12 sm:px-4">
         <Link
           href="/"
           className="-ml-2 inline-flex min-h-11 w-fit items-center gap-1 rounded-lg px-2 text-sm font-semibold text-dea-blue outline-none focus-visible:ring-3 focus-visible:ring-dea-blue/50"
@@ -70,7 +70,7 @@ export default async function ProductPage({ params }: ProductPageProps) {
   }
 
   return (
-    <main className="mx-auto flex max-w-4xl flex-col gap-4 px-3 pt-2 pb-10 sm:px-4">
+    <main className="mx-auto flex max-w-4xl flex-col gap-4 px-3 pt-2 pb-12 sm:px-4">
       <Link
         href="/"
         className="-ml-2 inline-flex min-h-11 w-fit items-center gap-1 rounded-lg px-2 text-sm font-semibold text-dea-blue outline-none focus-visible:ring-3 focus-visible:ring-dea-blue/50"

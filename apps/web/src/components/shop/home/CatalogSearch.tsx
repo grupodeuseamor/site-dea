@@ -12,7 +12,7 @@ interface CatalogSearchProps {
 }
 
 const controlClasses =
-  "min-h-11 w-full rounded-lg border border-dea-line bg-dea-paper px-3 text-base text-dea-ink outline-none placeholder:text-dea-muted focus-visible:border-dea-blue focus-visible:ring-3 focus-visible:ring-dea-blue/30";
+  "min-h-11 w-full rounded-xl border border-dea-blue/30 bg-dea-cream px-3 text-base text-dea-ink outline-none placeholder:text-dea-muted focus-visible:border-dea-blue focus-visible:ring-3 focus-visible:ring-dea-blue/30";
 
 export function CatalogSearch({ params }: CatalogSearchProps) {
   const router = useRouter();

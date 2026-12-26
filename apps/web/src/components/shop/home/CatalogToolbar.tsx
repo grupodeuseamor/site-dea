@@ -43,7 +43,7 @@ const SORT_OPTIONS: Array<{
 ];
 
 const selectClasses =
-  "min-h-11 rounded-lg border border-dea-line bg-dea-cream px-3 text-sm text-dea-ink outline-none focus-visible:border-dea-blue focus-visible:ring-3 focus-visible:ring-dea-blue/30";
+  "min-h-11 rounded-xl border border-dea-blue/30 bg-dea-cream px-3 text-sm text-dea-ink outline-none focus-visible:border-dea-blue focus-visible:ring-3 focus-visible:ring-dea-blue/30";
 
 export function CatalogToolbar({ tags, params, tagsUnavailable = false }: CatalogToolbarProps) {
   const router = useRouter();

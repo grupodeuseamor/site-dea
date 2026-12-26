@@ -18,12 +18,12 @@ export function ApiErrorState({
   return (
     <div
       role="alert"
-      className="mx-auto flex max-w-lg flex-col items-center gap-4 rounded-xl border border-dea-line bg-dea-cream p-6 text-center shadow-sm sm:p-8"
+      className="mx-auto flex max-w-lg flex-col items-center gap-4 bg-dea-cream p-6 text-center shadow-paper sm:p-8"
     >
       <AlertCircle className="size-10 text-dea-heart" aria-hidden="true" />
       <div className="flex flex-col gap-1">
         <h2 className="font-display text-2xl font-black font-soft text-dea-blue">{title}</h2>
-        <p className="text-sm text-dea-muted sm:text-base">{description}</p>
+        <p className="text-base text-dea-muted">{description}</p>
       </div>
       <div className="flex flex-wrap items-center justify-center gap-3">
         <RetryButton />

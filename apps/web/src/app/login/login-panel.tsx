@@ -2,6 +2,7 @@
 
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect } from "react";
+import { WashiTape } from "@/components/decor/WashiTape";
 import { ProviderIcon } from "@/components/icons/ProviderIcon";
 import { useAuth } from "@/components/providers/AuthProvider";
 import { Button } from "@/components/ui/button";
@@ -25,12 +26,13 @@ export function LoginPanel() {
   return (
     <section
       aria-labelledby="login-titulo"
-      className="w-full rounded-xl border border-dea-line bg-dea-cream p-6 shadow-sm sm:p-8"
+      className="paper-sheet relative w-full py-8 pr-5 pl-12 sm:pr-8"
     >
+      <WashiTape className="top-0 left-1/2 -translate-x-1/2 -translate-y-1/2" />
       <h1 id="login-titulo" className="font-display text-3xl font-black font-soft text-dea-blue">
         Entrar
       </h1>
-      <p className="mt-2 text-sm text-dea-muted sm:text-base">
+      <p className="mt-2 text-base text-dea-muted">
         Use sua conta do Google para entrar no site do Grupo Deus é Amor.
       </p>
 

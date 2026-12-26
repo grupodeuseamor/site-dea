@@ -32,7 +32,7 @@ export function AccountMenu() {
     <Link
       href="/perfil"
       aria-label="Meu perfil"
-      className="flex min-h-11 items-center gap-1.5 rounded-lg border border-dea-line bg-dea-cream px-1.5 outline-none transition-colors hover:border-dea-blue focus-visible:ring-3 focus-visible:ring-dea-blue/50"
+      className="flex min-h-11 items-center gap-1.5 rounded-xl border border-dea-blue/30 bg-dea-cream px-1.5 outline-none transition-colors hover:border-dea-blue focus-visible:ring-3 focus-visible:ring-dea-blue/50"
     >
       <UserAvatar user={user} className="size-8 text-sm" />
       <span className="max-w-20 truncate text-sm font-semibold text-dea-blue sm:max-w-32">

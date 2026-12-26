@@ -20,7 +20,14 @@ interface CatalogFilterSidebarProps {
 }
 
 const controlClasses =
-  "min-h-11 w-full rounded-lg border border-dea-line bg-dea-paper px-3 text-base text-dea-ink outline-none placeholder:text-dea-muted focus-visible:border-dea-blue focus-visible:ring-3 focus-visible:ring-dea-blue/30";
+  "min-h-11 w-full rounded-xl border border-dea-line bg-dea-paper px-3 text-base text-dea-ink outline-none placeholder:text-dea-muted focus-visible:border-dea-blue focus-visible:ring-3 focus-visible:ring-dea-blue/30";
+
+// Chip de filtro: o checkbox continua real (teclado e leitor de tela), invisível sobre a etiqueta.
+const chipInputClasses =
+  "peer absolute inset-0 z-10 cursor-pointer appearance-none rounded-full outline-none";
+
+const chipClasses =
+  "flex min-h-11 w-full items-center justify-center rounded-full border border-transparent bg-dea-sand px-4 text-center text-sm font-semibold text-dea-blue transition-colors peer-checked:bg-dea-blue peer-checked:text-dea-cream peer-hover:border-dea-blue peer-focus-visible:ring-3 peer-focus-visible:ring-dea-blue/50";
 
 const checkboxLabelClasses =
   "flex min-h-11 cursor-pointer items-center gap-3 rounded-lg px-1 text-base text-dea-ink";
@@ -172,21 +179,25 @@ export function CatalogFilterSidebar({
         <legend className="mb-1 font-display text-base font-black font-soft text-dea-blue">
           Categorias
         </legend>
-        {tags.length > 0
-          ? tags.map((tag) => (
-              <label key={tag.id} className={checkboxLabelClasses}>
+        {tags.length > 0 ? (
+          <div className="flex flex-wrap gap-2">
+            {tags.map((tag) => (
+              <label key={tag.id} className="relative flex max-w-full">
                 <input
                   type="checkbox"
                   checked={activeTags.includes(tag.slug)}
                   onChange={() => toggleTag(tag.slug)}
-                  className="size-4 shrink-0 accent-dea-blue"
+                  className={chipInputClasses}
                 />
-                <span className="min-w-0">{tag.name}</span>
+                <span className={chipClasses}>{tag.name}</span>
               </label>
-            ))
-          : !tagsUnavailable && (
-              <p className="text-sm text-dea-muted">Nenhuma categoria disponível.</p>
-            )}
+            ))}
+          </div>
+        ) : (
+          !tagsUnavailable && (
+            <p className="text-sm text-dea-muted">Nenhuma categoria disponível.</p>
+          )
+        )}
         {tagsUnavailable && (
           <p className="text-sm text-dea-muted">
             Filtros por categoria temporariamente indisponíveis.
@@ -202,17 +213,14 @@ export function CatalogFilterSidebar({
         </legend>
         <div className="grid grid-cols-3 gap-1">
           {PRODUCT_SIZE_TYPES.map((size) => (
-            <label
-              key={size}
-              className="flex min-h-11 cursor-pointer items-center gap-2 rounded-lg px-1 text-sm text-dea-ink"
-            >
+            <label key={size} className="relative flex">
               <input
                 type="checkbox"
                 checked={activeSizes.includes(size)}
                 onChange={() => toggleSize(size)}
-                className="size-4 shrink-0 accent-dea-blue"
+                className={chipInputClasses}
               />
-              <span>{formatSizeLabel(size)}</span>
+              <span className={cn(chipClasses, "px-1")}>{formatSizeLabel(size)}</span>
             </label>
           ))}
         </div>

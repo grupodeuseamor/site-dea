@@ -5,7 +5,7 @@ function LoginFallback() {
   return (
     <div
       role="status"
-      className="w-full rounded-xl border border-dea-line bg-dea-cream p-6 text-sm text-dea-muted shadow-sm sm:p-8"
+      className="paper-sheet w-full py-6 pr-5 pl-12 sm:py-8 sm:pr-8 text-base text-dea-muted"
     >
       Carregando…
     </div>

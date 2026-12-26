@@ -67,7 +67,7 @@ async function AdminProductsList({
       <form
         method="GET"
         action="/admin"
-        className="flex flex-col gap-3 rounded-xl border border-dea-line bg-dea-cream p-4 sm:flex-row sm:items-end"
+        className="flex flex-col gap-3 rounded-xl border border-dea-sand bg-dea-cream p-4 sm:flex-row sm:items-end"
       >
         <label className="flex flex-1 flex-col gap-1 text-xs font-semibold text-dea-muted">
           Buscar
@@ -110,7 +110,7 @@ async function AdminProductsList({
       </form>
 
       {items.length === 0 ? (
-        <p className="rounded-xl border border-dea-line bg-dea-cream p-6 text-center text-dea-muted">
+        <p className="rounded-xl border border-dea-sand bg-dea-cream p-6 text-center text-dea-muted">
           Nenhum produto encontrado.
         </p>
       ) : (
@@ -125,7 +125,7 @@ async function AdminProductsList({
             return (
               <li
                 key={product.id}
-                className="flex flex-col gap-3 rounded-xl border border-dea-line bg-dea-cream p-3 sm:flex-row sm:items-center sm:p-4"
+                className="flex flex-col gap-3 rounded-xl border border-dea-sand bg-dea-cream p-3 sm:flex-row sm:items-center sm:p-4"
               >
                 <div className="relative size-16 shrink-0 overflow-hidden rounded-lg bg-dea-sand">
                   {cover && (

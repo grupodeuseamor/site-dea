@@ -35,7 +35,7 @@ export function ProfileView() {
     return (
       <section
         aria-labelledby="perfil-deslogado-titulo"
-        className="rounded-xl border border-dea-line bg-dea-cream p-6 shadow-sm sm:p-8"
+        className="paper-sheet py-6 pr-5 pl-12 sm:py-8 sm:pr-8"
       >
         <h1
           id="perfil-deslogado-titulo"
@@ -43,7 +43,7 @@ export function ProfileView() {
         >
           Meu perfil
         </h1>
-        <p className="mt-2 text-sm text-dea-muted sm:text-base">
+        <p className="mt-2 text-base text-dea-muted">
           Entre na sua conta para ver e editar seus dados.
         </p>
         <Button asChild size="lg" className="mt-6">

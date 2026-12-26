@@ -208,7 +208,7 @@ export function ProductEditManager({
 
       <form
         onSubmit={handleSubmit}
-        className="flex flex-col gap-6 rounded-xl border border-dea-line bg-dea-cream p-4 shadow-sm sm:p-6"
+        className="flex flex-col gap-6 rounded-xl border border-dea-sand bg-dea-cream p-4 shadow-sm sm:p-6"
       >
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="font-display text-2xl font-black font-soft text-dea-blue">

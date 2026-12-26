@@ -39,6 +39,9 @@ O design do site mistura duas estéticas centrais: **"Novo Lote"** (editorial ma
 | `bg-dea-sky` / `text-dea-sky` | `#84ADBD` | Azul suave para contrastes sobre fundo escuro e pautas |
 | `bg-dea-cream` / `text-dea-cream` | `#FBF8F0` | Creme suave para cartões, selos e polaroids |
 | `text-dea-ink` | `#000000` | Preto para texto corrido e leitura |
+| `text-dea-heart-light` | `#F2A49B` | Anotações vermelhas sobre fundo escuro |
+| `text-dea-text` | `#1D2230` | Texto em folhas, post-its e cartões de papel |
+| `bg-dea-postit` | `#F3E7B3` | Post-it amarelo (resumo do pedido, carrinho) |
 | `text-dea-muted` / `border-dea-line` | `#5A6476` / `#D9DEE6` | Textos auxiliares e linhas divisórias suaves |
 
 ### B. Tipografia
@@ -55,7 +58,11 @@ As fontes estão pré-carregadas no Next.js sem layout shift:
 - `.bg-caderno-ruled`: Fundo de caderno com linhas pautadas e margem vermelha.
 - `.bg-caderno-grid`: Fundo de caderno quadriculado.
 - `.stamp-seal`: Carimbo circular em estilo selo com traço vermelho.
-- `.polaroid-shadow`: Sombra clássica de fotografia impressa.
+- `shadow-polaroid` / `shadow-paper`: Sombras de fotografia impressa e de papel colado.
+- `.paper-sheet`: Folha solta com a margem vermelha, sem pauta.
+- `.bg-photo-fade`: Degradê Azul Noite para texto sobre foto.
+- Peças em `apps/web/src/components/decor/`: `Polaroid`, `PriceSeal`, `Pin`, `EchoWords`, `WashiTape` e `HandDrawing` (só traços do tema; para ícones, use `lucide-react`).
+- Não crie etiquetas com regra própria: as tags são administradas pelo admin e aparecem todas do mesmo jeito.
 
 ### D. Medidas, Dimensões e Espaçamentos (Escala Tailwind Padrão)
 **NUNCA use medidas fixas ou valores arbitrários entre colchetes** (ex: `text-[11px]`, `w-[320px]`, `p-[14px]`).

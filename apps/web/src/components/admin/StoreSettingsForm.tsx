@@ -105,7 +105,7 @@ export function StoreSettingsForm({ initialSettings, products }: StoreSettingsFo
   return (
     <form
       onSubmit={handleSubmit}
-      className="flex flex-col gap-6 rounded-xl border border-dea-line bg-dea-cream p-4 shadow-sm sm:p-6"
+      className="flex flex-col gap-6 rounded-xl border border-dea-sand bg-dea-cream p-4 shadow-sm sm:p-6"
     >
       <label className="flex flex-col gap-1 text-sm font-semibold text-dea-ink">
         Produto em destaque na home

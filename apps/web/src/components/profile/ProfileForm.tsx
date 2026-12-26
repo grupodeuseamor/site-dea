@@ -235,7 +235,7 @@ export function ProfileForm({ user, onCancel, onSaved }: ProfileFormProps) {
       onSubmit={handleSubmit}
       noValidate
       aria-labelledby="perfil-dados-titulo"
-      className="rounded-xl border border-dea-line bg-dea-cream p-5 shadow-sm sm:p-6"
+      className="paper-sheet py-5 pr-5 pl-12 sm:py-6 sm:pr-6"
     >
       <h2
         id="perfil-dados-titulo"

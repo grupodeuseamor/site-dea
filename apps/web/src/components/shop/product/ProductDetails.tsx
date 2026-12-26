@@ -4,6 +4,8 @@ import { Check, ChevronLeft, ChevronRight } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { useId, useState } from "react";
+import { Polaroid } from "@/components/decor/Polaroid";
+import { PriceSeal } from "@/components/decor/PriceSeal";
 import { MAX_QUANTITY, useCart } from "@/components/providers/CartProvider";
 import { QuantityStepper } from "@/components/shop/cart/QuantityStepper";
 import { Button } from "@/components/ui/button";
@@ -97,40 +99,42 @@ export function ProductDetails({ product }: ProductDetailsProps) {
 
   return (
     <article className="grid gap-6 md:grid-cols-2 md:gap-8">
-      <div className="flex flex-col gap-3">
-        <div className="relative aspect-square overflow-hidden rounded-lg bg-dea-sand">
-          {activeImage && (
-            <Image
-              src={activeImage.url}
-              alt={activeImage.alt}
-              fill
-              unoptimized
-              priority
-              sizes="(min-width: 768px) 448px, 100vw"
-              className="object-cover"
-            />
-          )}
-          {imageCount > 1 && (
-            <>
-              <button
-                type="button"
-                onClick={showPreviousImage}
-                aria-label="Imagem anterior"
-                className="absolute top-1/2 left-2 inline-flex size-11 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full text-dea-blue outline-none hover:text-dea-blue/75 focus-visible:ring-3 focus-visible:ring-dea-blue/50"
-              >
-                <ChevronLeft aria-hidden="true" className="size-7" />
-              </button>
-              <button
-                type="button"
-                onClick={showNextImage}
-                aria-label="Próxima imagem"
-                className="absolute top-1/2 right-2 inline-flex size-11 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full text-dea-blue outline-none hover:text-dea-blue/75 focus-visible:ring-3 focus-visible:ring-dea-blue/50"
-              >
-                <ChevronRight aria-hidden="true" className="size-7" />
-              </button>
-            </>
-          )}
-        </div>
+      <div className="flex flex-col gap-5 pt-3">
+        <Polaroid className="-rotate-1">
+          <div className="relative aspect-square overflow-hidden bg-dea-sand">
+            {activeImage && (
+              <Image
+                src={activeImage.url}
+                alt={activeImage.alt}
+                fill
+                unoptimized
+                priority
+                sizes="(min-width: 768px) 448px, 100vw"
+                className="object-cover"
+              />
+            )}
+            {imageCount > 1 && (
+              <>
+                <button
+                  type="button"
+                  onClick={showPreviousImage}
+                  aria-label="Imagem anterior"
+                  className="absolute top-1/2 left-2 inline-flex size-11 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full bg-dea-cream/90 text-dea-blue shadow-sm outline-none hover:bg-dea-cream focus-visible:ring-3 focus-visible:ring-dea-blue/50"
+                >
+                  <ChevronLeft aria-hidden="true" className="size-7" />
+                </button>
+                <button
+                  type="button"
+                  onClick={showNextImage}
+                  aria-label="Próxima imagem"
+                  className="absolute top-1/2 right-2 inline-flex size-11 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full bg-dea-cream/90 text-dea-blue shadow-sm outline-none hover:bg-dea-cream focus-visible:ring-3 focus-visible:ring-dea-blue/50"
+                >
+                  <ChevronRight aria-hidden="true" className="size-7" />
+                </button>
+              </>
+            )}
+          </div>
+        </Polaroid>
 
         {imageCount > 1 && (
           <fieldset className="flex flex-wrap gap-2">
@@ -145,8 +149,8 @@ export function ProductDetails({ product }: ProductDetailsProps) {
                   aria-label={`Ver foto ${index + 1} de ${product.images.length}`}
                   aria-pressed={selected}
                   className={cn(
-                    "relative size-16 cursor-pointer overflow-hidden rounded-md border-2 bg-dea-sand outline-none transition-colors focus-visible:ring-3 focus-visible:ring-dea-blue/50",
-                    selected ? "border-dea-blue" : "border-dea-line hover:border-dea-blue/60",
+                    "relative size-16 cursor-pointer overflow-hidden rounded-sm border-4 bg-dea-sand outline-none transition-colors focus-visible:ring-3 focus-visible:ring-dea-blue/50",
+                    selected ? "border-dea-blue" : "border-dea-cream hover:border-dea-blue/60",
                   )}
                 >
                   <Image
@@ -172,19 +176,20 @@ export function ProductDetails({ product }: ProductDetailsProps) {
                 <Link
                   key={tag.id}
                   href={`/?tags=${encodeURIComponent(tag.slug)}#produtos`}
-                  className="rounded-full border border-dea-line bg-dea-cream px-2.5 py-0.5 text-xs font-semibold text-dea-blue outline-none hover:border-dea-blue focus-visible:ring-3 focus-visible:ring-dea-blue/50"
+                  className="rounded-full border border-transparent bg-dea-sand px-3 py-1 text-sm font-semibold text-dea-blue outline-none hover:border-dea-blue focus-visible:ring-3 focus-visible:ring-dea-blue/50"
                 >
                   {tag.name}
                 </Link>
               ))}
             </div>
           )}
-          <h1 className="font-display text-3xl font-black font-soft text-dea-blue">
+          <h1 className="font-display text-3xl font-black font-soft text-dea-blue sm:text-4xl">
             {product.name}
           </h1>
-          <p className="font-display text-2xl font-black font-soft text-dea-ink">
-            {formatCentsToBRL(product.priceCents)}
-          </p>
+          <div className="flex items-center gap-3 py-1">
+            <PriceSeal>{formatCentsToBRL(product.priceCents)}</PriceSeal>
+            <p className="-rotate-3 font-hand text-xl text-dea-heart">retira na quinta!</p>
+          </div>
           <p className="text-base text-dea-ink">{product.description}</p>
         </div>
 
@@ -207,10 +212,10 @@ export function ProductDetails({ product }: ProductDetailsProps) {
                     disabled={!sizeOption.available}
                     onClick={() => handleSelectSize(sizeOption.id, sizeOption.stockQuantity)}
                     className={cn(
-                      "min-h-11 min-w-11 cursor-pointer rounded-lg border px-3 font-semibold outline-none transition-colors focus-visible:ring-3 focus-visible:ring-dea-blue/50",
+                      "min-h-11 min-w-11 cursor-pointer rounded-full border px-4 font-semibold outline-none transition-colors focus-visible:ring-3 focus-visible:ring-dea-blue/50",
                       selected
                         ? "border-dea-blue bg-dea-blue text-dea-cream"
-                        : "border-dea-line bg-dea-cream text-dea-blue hover:border-dea-blue",
+                        : "border-transparent bg-dea-sand text-dea-blue hover:border-dea-blue",
                       !sizeOption.available &&
                         "cursor-not-allowed text-dea-muted line-through opacity-60",
                     )}

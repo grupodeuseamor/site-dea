@@ -19,7 +19,7 @@ export function CartButton() {
       aria-label={label}
       aria-current={current ? "page" : undefined}
       className={cn(
-        "relative flex min-h-11 min-w-11 rotate-2 items-center justify-center gap-2 rounded-sm bg-dea-sand bg-grain-dark px-3 text-dea-blue shadow-sm outline-none transition-transform hover:rotate-0 focus-visible:ring-3 focus-visible:ring-dea-blue/50",
+        "relative flex min-h-11 min-w-11 rotate-2 items-center justify-center gap-2 rounded-sm bg-dea-postit px-3 text-dea-blue shadow-paper outline-none transition-transform hover:rotate-0 focus-visible:ring-3 focus-visible:ring-dea-blue/50",
         current && "rotate-0 ring-2 ring-dea-blue",
       )}
     >

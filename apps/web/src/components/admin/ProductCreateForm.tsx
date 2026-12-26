@@ -127,7 +127,7 @@ export function ProductCreateForm({ tags }: ProductCreateFormProps) {
   return (
     <form
       onSubmit={handleSubmit}
-      className="flex flex-col gap-6 rounded-xl border border-dea-line bg-dea-cream p-4 shadow-sm sm:p-6"
+      className="flex flex-col gap-6 rounded-xl border border-dea-sand bg-dea-cream p-4 shadow-sm sm:p-6"
     >
       <div className="grid gap-4 sm:grid-cols-2">
         <label className="flex flex-col gap-1 text-sm font-semibold text-dea-ink">

@@ -18,7 +18,7 @@ components/
 ├── admin/            formulários e gerenciadores da área administrativa
 ├── profile/          tela de perfil
 ├── providers/        AuthProvider e CartProvider (hooks useAuth e useCart)
-├── decor/            enfeites "feito à mão"
+├── decor/            enfeites "feito à mão": Polaroid, PriceSeal, Pin, EchoWords, WashiTape, HandDrawing
 └── icons/
 
 lib/

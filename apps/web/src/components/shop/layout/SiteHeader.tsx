@@ -9,7 +9,7 @@ import { SITE_NAME } from "@/config/site";
 
 export function SiteHeader() {
   return (
-    <header className="sticky top-0 z-30 bg-dea-paper bg-grain-dark">
+    <header className="sticky top-0 z-30 bg-dea-paper shadow-sm">
       <div className="mx-auto flex max-w-5xl items-center justify-between gap-2 px-3 py-2 sm:px-6">
         <Link
           href="/"

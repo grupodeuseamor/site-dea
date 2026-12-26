@@ -1,4 +1,6 @@
 import { Suspense } from "react";
+import { EchoWords } from "@/components/decor/EchoWords";
+import { Pin } from "@/components/decor/Pin";
 import { CatalogClearFiltersButton } from "@/components/shop/home/CatalogClearFiltersButton";
 import { CatalogFilterSidebar } from "@/components/shop/home/CatalogFilterSidebar";
 import { CatalogPagination } from "@/components/shop/home/CatalogPagination";
@@ -22,7 +24,11 @@ interface HomePageProps {
 
 function DefaultHero({ notice }: { notice?: string }) {
   return (
-    <section aria-labelledby="home-titulo" className="bg-dea-night bg-grain text-dea-sand">
+    <section
+      aria-labelledby="home-titulo"
+      className="relative isolate overflow-hidden bg-dea-blue bg-grain text-dea-sand"
+    >
+      <EchoWords phrase="Jovens evangelizando jovens evangelizando" />
       <div className="mx-auto max-w-5xl px-4 py-12 sm:px-6 sm:py-16">
         <h1
           id="home-titulo"
@@ -34,7 +40,7 @@ function DefaultHero({ notice }: { notice?: string }) {
           Camisetas, terços e lembranças do Grupo Deus é Amor. Pagamento e retirada no encontro de
           quinta-feira.
         </p>
-        {notice && <p className="mt-4 text-sm text-dea-sky">{notice}</p>}
+        {notice && <p className="mt-4 text-base text-dea-cream">{notice}</p>}
       </div>
     </section>
   );
@@ -42,7 +48,7 @@ function DefaultHero({ notice }: { notice?: string }) {
 
 function HeroSkeleton() {
   return (
-    <section aria-label="Carregando destaque" className="bg-dea-night bg-grain">
+    <section aria-label="Carregando destaque" className="bg-dea-blue bg-grain">
       <div className="mx-auto grid max-w-5xl items-center gap-8 px-4 py-12 sm:px-6 sm:py-16 lg:grid-cols-2 lg:gap-12">
         <div className="flex flex-col gap-4">
           <Skeleton className="h-12 w-3/4 bg-dea-sky/20" />
@@ -50,7 +56,7 @@ function HeroSkeleton() {
           <Skeleton className="h-10 w-32 bg-dea-sky/20" />
           <Skeleton className="h-12 w-40 bg-dea-sky/20" />
         </div>
-        <Skeleton className="mx-auto aspect-square w-full max-w-sm rounded-2xl bg-dea-sky/20 lg:max-w-none" />
+        <Skeleton className="mx-auto aspect-square w-full max-w-sm rounded-sm bg-dea-sky/20" />
       </div>
     </section>
   );
@@ -79,10 +85,10 @@ function CatalogSkeleton() {
             <Skeleton className="h-11 w-36" />
           </div>
         </div>
-        <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4">
+        <ul className="grid grid-cols-2 gap-4 sm:grid-cols-3 sm:gap-5">
           {[0, 1, 2, 3, 4, 5].map((index) => (
             <li key={index} className="flex flex-col gap-2">
-              <Skeleton className="aspect-square w-full rounded-lg" />
+              <Skeleton className="aspect-square w-full rounded-sm" />
               <Skeleton className="h-4 w-3/4" />
               <Skeleton className="h-4 w-1/3" />
             </li>
@@ -125,7 +131,8 @@ async function CatalogSection({ searchParams }: { searchParams: Promise<RawSearc
   return (
     <div className="grid gap-6 lg:grid-cols-4 lg:gap-8">
       <aside className="hidden lg:col-span-1 lg:block" aria-label="Filtros do catálogo">
-        <div className="rounded-xl border border-dea-line bg-dea-cream p-4 lg:sticky lg:top-20">
+        <div className="relative bg-dea-cream p-4 shadow-paper lg:sticky lg:top-24">
+          <Pin className="-top-1.5 left-1/2 -translate-x-1/2 bg-dea-blue" />
           <div className="mb-4 flex min-h-11 items-center justify-between gap-2">
             <h2 className="font-display text-xl font-black font-soft text-dea-blue">Filtros</h2>
             {hasActiveCatalogFilters({ ...params, search: undefined }) && (

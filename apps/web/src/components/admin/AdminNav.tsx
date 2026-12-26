@@ -45,10 +45,10 @@ export function AdminNav() {
               href={item.href}
               aria-current={active ? "page" : undefined}
               className={cn(
-                "inline-flex min-h-11 items-center gap-1.5 rounded-lg border px-3 text-sm font-semibold outline-none transition-colors focus-visible:ring-3 focus-visible:ring-dea-blue/50",
+                "inline-flex min-h-11 items-center gap-1.5 rounded-full border px-4 text-sm font-semibold outline-none transition-colors focus-visible:ring-3 focus-visible:ring-dea-blue/50",
                 active
                   ? "border-dea-blue bg-dea-blue text-dea-cream"
-                  : "border-dea-line bg-dea-cream text-dea-blue hover:border-dea-blue",
+                  : "border-transparent bg-dea-sand text-dea-blue hover:border-dea-blue",
               )}
             >
               <Icon className="size-4" aria-hidden="true" />

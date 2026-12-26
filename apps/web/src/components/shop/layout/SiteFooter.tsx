@@ -1,3 +1,4 @@
+import { MapPin } from "lucide-react";
 import Image from "next/image";
 import { HandDrawing } from "@/components/decor/HandDrawing";
 import { InstagramIcon } from "@/components/icons/InstagramIcon";
@@ -23,7 +24,7 @@ export function SiteFooter() {
         sizes="100vw"
         className="-z-20 object-cover object-center"
       />
-      <div aria-hidden="true" className="absolute inset-0 -z-10 bg-dea-night/80 bg-grain" />
+      <div aria-hidden="true" className="absolute inset-0 -z-10 bg-photo-fade" />
 
       <div className="relative mx-auto flex max-w-5xl flex-col gap-8 px-4 py-12 sm:px-6 sm:py-16">
         <div className="flex flex-wrap items-center justify-between gap-3">
@@ -53,8 +54,12 @@ export function SiteFooter() {
               />
             </span>
           </p>
-          <p className="flex items-center gap-1 font-hand text-lg text-dea-sky">
+          <p className="flex items-center gap-1 font-hand text-xl text-dea-heart-light">
             <HandDrawing name="brilhinhos" className="size-6" /> toda quinta, 19h30!
+          </p>
+          <p className="flex items-start gap-2 text-base text-dea-sand">
+            <MapPin aria-hidden="true" className="mt-0.5 size-5 shrink-0 text-dea-sky" />
+            Retirada no encontro, no Auditório Dona Guilhermina.
           </p>
         </div>
 

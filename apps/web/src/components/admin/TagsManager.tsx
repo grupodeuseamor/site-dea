@@ -114,7 +114,7 @@ export function TagsManager({ initialTags }: TagsManagerProps) {
     <div className="flex flex-col gap-6">
       <form
         onSubmit={handleCreate}
-        className="flex flex-col gap-4 rounded-xl border border-dea-line bg-dea-cream p-4 shadow-sm sm:flex-row sm:items-end sm:p-6"
+        className="flex flex-col gap-4 rounded-xl border border-dea-sand bg-dea-cream p-4 shadow-sm sm:flex-row sm:items-end sm:p-6"
       >
         <label className="flex flex-1 flex-col gap-1 text-sm font-semibold text-dea-ink">
           Nova tag *
@@ -177,7 +177,7 @@ export function TagsManager({ initialTags }: TagsManagerProps) {
             return (
               <li
                 key={tag.id}
-                className="flex flex-col gap-3 rounded-xl border border-dea-line bg-dea-cream p-4 sm:flex-row sm:items-end"
+                className="flex flex-col gap-3 rounded-xl border border-dea-sand bg-dea-cream p-4 sm:flex-row sm:items-end"
               >
                 <label className="flex flex-1 flex-col gap-1 text-xs font-semibold text-dea-muted">
                   Nome

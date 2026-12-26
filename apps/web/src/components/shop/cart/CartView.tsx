@@ -1,5 +1,6 @@
 "use client";
 
+import { Heart } from "lucide-react";
 import Link from "next/link";
 import { HandDrawing } from "@/components/decor/HandDrawing";
 import { WashiTape } from "@/components/decor/WashiTape";
@@ -26,7 +27,7 @@ function CartTitle({ count }: { count?: number }) {
 /** Folha de caderno pautada com duas fitas — estética "feito à mão" do blog. */
 function NotebookSheet({ children }: { children: React.ReactNode }) {
   return (
-    <div className="relative rounded-sm bg-caderno-ruled pt-8 pr-3 pb-6 pl-7 shadow-md sm:pr-6 sm:pl-16">
+    <div className="relative bg-caderno-ruled pt-8 pr-3 pb-6 pl-8 shadow-paper sm:pr-6 sm:pl-16">
       <WashiTape className="top-0 left-1/4 -translate-y-1/2" />
       <WashiTape className="top-0 left-3/4 -translate-y-1/2 rotate-3" />
       {children}
@@ -54,7 +55,7 @@ export function CartView() {
         <CartTitle count={0} />
         <NotebookSheet>
           <div className="flex flex-col items-center gap-4 py-8 text-center">
-            <HandDrawing name="coracao" className="size-14 text-dea-heart" />
+            <Heart aria-hidden="true" className="size-14 text-dea-heart" />
             <p className="font-hand text-2xl text-dea-blue">Seu carrinho está vazio.</p>
             <Button asChild size="lg">
               <Link href="/#produtos">Ver produtos</Link>

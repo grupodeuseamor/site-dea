@@ -6,10 +6,6 @@ import { cn } from "@/lib/utils";
  * A cor vem de `currentColor`, então use classes `text-dea-*`.
  */
 const drawings = {
-  coracao: {
-    viewBox: "0 0 48 44",
-    body: "M24 40C11 31 5 24 5 16c0-6 4.5-10 9.6-10 4.4 0 7.6 2.7 9.4 6.3 1.8-3.6 5-6.3 9.4-6.3C38.5 6 43 10 43 16c0 8-6 15-19 24z",
-  },
   sublinhado: {
     viewBox: "0 0 300 18",
     body: "M3 11c38-7 78-8 118-3s92 6 176-5M30 15c50-4 110-4 200-6",

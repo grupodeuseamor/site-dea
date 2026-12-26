@@ -33,7 +33,7 @@
     rgba(132, 173, 189, 0.5) 31px 32px
   );
   /* Margem vermelha do caderno: a posição (--margin-x) é definida em .bg-caderno-ruled. */
-  --margin-color: rgba(200, 55, 45, 0.38);
+  --margin-color: rgba(200, 55, 45, 0.78);
   /* Tokens semânticos shadcn/ui → identidade DEA */
   --background: #f6f2e7; /* dea-paper */
   --foreground: #000000; /* dea-ink */
@@ -79,6 +79,13 @@
   --color-dea-night: #0b2550;
   --color-dea-heart: #c8372d;
   --color-dea-cream: #fbf8f0;
+  --color-dea-heart-light: #f2a49b;
+  --color-dea-text: #1d2230;
+  --color-dea-postit: #f3e7b3;
+
+  /* Sombras de papel colado e de fotografia impressa */
+  --shadow-paper: 0 12px 18px -12px rgb(0 20 60 / 0.5);
+  --shadow-polaroid: 0 22px 30px -16px rgb(0 10 40 / 0.55);
 
   /* Cores utilitárias e semânticas */
   --color-dea-muted: #5a6476;
@@ -110,8 +117,8 @@
     linear-gradient(
       to right,
       transparent 0 var(--margin-x),
-      var(--margin-color) var(--margin-x) calc(var(--margin-x) + 1.5px),
-      transparent calc(var(--margin-x) + 1.5px)
+      var(--margin-color) var(--margin-x) calc(var(--margin-x) + 3.5px),
+      transparent calc(var(--margin-x) + 3.5px)
     ),
     var(--ruled);
 }
@@ -120,6 +127,28 @@
   .bg-caderno-ruled {
     --margin-x: 38px;
   }
+}
+
+/* Folha solta: papel creme com a margem vermelha do caderno, sem pauta. */
+.paper-sheet {
+  background-color: var(--m-cream);
+  background-image: linear-gradient(
+    to right,
+    transparent 0 1.25rem,
+    var(--margin-color) 1.25rem calc(1.25rem + 3.5px),
+    transparent calc(1.25rem + 3.5px)
+  );
+  box-shadow: var(--shadow-paper);
+}
+
+/* Degradê Azul Noite para o texto ficar legível sobre foto. */
+.bg-photo-fade {
+  background-image: linear-gradient(
+    to top,
+    rgb(11 37 80 / 0.96) 0%,
+    rgb(11 37 80 / 0.86) 55%,
+    rgb(11 37 80 / 0.62) 100%
+  );
 }
 
 /* Variação tipográfica Fraunces Soft & Wonk */
