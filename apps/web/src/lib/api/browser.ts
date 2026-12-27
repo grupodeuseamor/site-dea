@@ -24,7 +24,7 @@ export function refreshSession(baseUrl: string): Promise<boolean> {
  */
 export async function authFetch(
   path: string,
-  options: { method?: "GET" | "POST" | "PATCH"; body?: unknown } = {},
+  options: { method?: "GET" | "POST" | "PUT" | "PATCH" | "DELETE"; body?: unknown } = {},
 ): Promise<Response> {
   const baseUrl = getPublicApiBaseUrl();
   if (!baseUrl) {

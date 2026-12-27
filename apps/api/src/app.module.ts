@@ -5,6 +5,7 @@ import { APP_FILTER, APP_GUARD, APP_INTERCEPTOR, APP_PIPE } from "@nestjs/core";
 import { ThrottlerGuard, ThrottlerModule } from "@nestjs/throttler";
 import { LoggerModule } from "nestjs-pino";
 import { AuthModule } from "./auth/auth.module.js";
+import { CartModule } from "./cart/cart.module.js";
 import { ProblemDetailsFilter } from "./common/filters/problem-details.filter.js";
 import { type Env, validateEnv } from "./config/env.schema.js";
 import { HealthModule } from "./health/health.module.js";
@@ -94,6 +95,7 @@ import { UNMONITORED_PATHS } from "./telemetry/service-info.js";
     ProductsModule,
     StoreSettingsModule,
     OrdersModule,
+    CartModule,
   ],
   providers: [
     {

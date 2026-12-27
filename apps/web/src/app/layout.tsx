@@ -1,8 +1,10 @@
 import type { Metadata } from "next";
 import { Fraunces, Gochi_Hand, Jost, Newsreader } from "next/font/google";
+import { Suspense } from "react";
 import "./globals.css";
 import { AuthProvider } from "@/components/providers/AuthProvider";
 import { CartProvider } from "@/components/providers/CartProvider";
+import { CartNotice } from "@/components/shop/cart/CartNotice";
 import { SiteFooter } from "@/components/shop/layout/SiteFooter";
 import { SiteHeader } from "@/components/shop/layout/SiteHeader";
 import { SITE_NAME } from "@/config/site";
@@ -60,7 +62,12 @@ export default function RootLayout({
           <CartProvider>
             <div className="flex min-h-screen flex-col">
               <SiteHeader />
-              <div className="flex-1 bg-paper-crumpled">{children}</div>
+              <div className="flex-1 bg-paper-crumpled">
+                <Suspense>
+                  <CartNotice />
+                </Suspense>
+                {children}
+              </div>
               <SiteFooter />
             </div>
           </CartProvider>

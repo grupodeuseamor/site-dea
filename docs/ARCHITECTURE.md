@@ -14,7 +14,7 @@ Navegador ──► apps/web (Next.js 16) ──► apps/api (NestJS 12) ──�
 - **Catálogo, tags e destaque da home:** vêm da API (`/api/v1/products`, `/tags`, `/store-settings`). O web lê no servidor, com `'use cache'` e invalidação por tag (`apps/web/src/lib/api/catalog.ts`).
 - **Login:** Google OAuth feito pela API, com sessão em cookies HttpOnly (access e refresh token).
 - **Área administrativa (`/admin`):** restrita a usuários `ADMIN`. Escreve por Server Actions (`apps/web/src/app/admin/actions.ts`), que chamam a API com o cookie da sessão.
-- **Carrinho:** somente no navegador (`localStorage`, chave `@dea:cart`). Vira pedido no banco quando o cliente confirma.
+- **Carrinho:** sem login, no `localStorage` (chave `@dea:cart`). Com login, na tabela `cart_items` (`/api/v1/cart`); no acesso, o do navegador é mesclado (item repetido fica com a maior quantidade), apagado dali, e o cliente é avisado se a conta já tinha itens. O carrinho não reserva estoque: itens indisponíveis saem e quantidades são ajustadas, com aviso. O pedido retira da conta o que foi comprado.
 
 ## 2. Catálogo
 

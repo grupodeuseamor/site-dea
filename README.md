@@ -12,7 +12,7 @@ O frontend funciona como uma vitrine virtual com carrinho de compras integrado, 
 ## 🛍️ Como funciona
 
 1. **Catálogo:** produtos, tags e destaque da home vêm da API (PostgreSQL), com até 5 imagens por produto.
-2. **Carrinho:** salvo no `localStorage` do navegador.
+2. **Carrinho:** no `localStorage` para visitantes; com login, salvo no banco e igual em todos os aparelhos.
 3. **Pedido:** com login, a confirmação cria o pedido, reserva o estoque e abre a mensagem no WhatsApp; o pagamento é por PIX e a retirada no encontro de quinta-feira.
 4. **Conta e administração:** login com Google, perfil e área `/admin` para produtos, pedidos, tags e destaque.
 

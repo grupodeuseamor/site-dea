@@ -96,4 +96,39 @@ test.describe("pedidos", () => {
     await expect(page).toHaveURL(/search=maria&status=AWAITING_VALIDATION/);
     await expect(page.getByRole("heading", { name: /Pedido #12/ })).toBeVisible();
   });
+
+  test("carrinho do navegador vai para a conta no login, com aviso se ela já tinha itens", async ({
+    page,
+    context,
+  }) => {
+    const storedCart = () => page.evaluate(() => window.localStorage.getItem("@dea:cart"));
+    const add = async () => {
+      await page.goto("/produtos/terco-madeira-azul");
+      await page.getByRole("button", { name: "Adicionar ao carrinho" }).click();
+    };
+
+    // A conta já tem um item salvo.
+    await signIn(context);
+    const cartCookie = (await context.cookies()).filter((cookie) => cookie.name === "mock_cart");
+    // PUT com a sessão já carregada; mesclagem se o clique veio antes dela.
+    const saved = page.waitForResponse((response) => /\/cart\/(items|merge)/.test(response.url()));
+    await add();
+    await saved;
+    expect(await storedCart()).toBeNull();
+
+    // Sem login, o carrinho volta a ser o do navegador, que começa vazio.
+    await context.clearCookies();
+    await add();
+    await expect.poll(storedCart).toContain("productSizeId");
+
+    await signIn(context);
+    await context.addCookies(cartCookie);
+    await page.goto("/");
+    await expect(page.getByRole("status").getByText(/Juntamos os itens/)).toBeVisible();
+    await expect.poll(storedCart).toBeNull();
+
+    await page.getByRole("link", { name: "Revisar carrinho" }).click();
+    // Item repetido fica com a maior quantidade: não vira 2.
+    await expect(page.getByRole("heading", { name: /1 item anotado/ })).toBeVisible();
+  });
 });

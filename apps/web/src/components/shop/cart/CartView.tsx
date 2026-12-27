@@ -2,7 +2,7 @@
 
 import { Heart } from "lucide-react";
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { HandDrawing } from "@/components/decor/HandDrawing";
 import { WashiTape } from "@/components/decor/WashiTape";
 import { useCart } from "@/components/providers/CartProvider";
@@ -39,8 +39,11 @@ function NotebookSheet({ children }: { children: React.ReactNode }) {
 }
 
 export function CartView() {
-  const { items, hydrated, totalItems, totalPrice, updateQuantity, removeItem, clear } = useCart();
+  const { items, hydrated, totalItems, totalPrice, updateQuantity, removeItem, clear, refresh } =
+    useCart();
   const [placedOrder, setPlacedOrder] = useState<Order | null>(null);
+
+  useEffect(() => refresh(), [refresh]);
 
   function handlePlaced(order: Order) {
     setPlacedOrder(order);

@@ -136,6 +136,61 @@ const PRODUCT_NAME_BY_SIZE = new Map(
   PRODUCTS.flatMap((product) => product.sizes.map((size) => [size.id, [product, size]])),
 );
 
+/** Carrinhos salvos, um por cookie `mock_cart`, para os testes não se misturarem. */
+const CARTS = new Map();
+
+function cartItem(productSizeId, quantity) {
+  const [product, size] = PRODUCT_NAME_BY_SIZE.get(productSizeId);
+  return {
+    productId: product.id,
+    productSizeId,
+    slug: product.slug,
+    name: product.name,
+    size: size.size,
+    priceCents: product.priceCents,
+    stockQuantity: size.stockQuantity,
+    image: product.images[0]?.url ?? "",
+    imageAlt: product.images[0]?.alt ?? product.name,
+    quantity,
+  };
+}
+
+function handleCartRequest(req, res, pathname) {
+  const cookies = parseCookies(req);
+  if (![VALID_ACCESS_TOKEN, ADMIN_ACCESS_TOKEN].includes(cookies.dea_access)) {
+    sendProblem(res, 401, "Unauthorized", "Sessão inválida ou expirada.");
+    return;
+  }
+  const key = cookies.mock_cart ?? cookies.dea_access;
+  const cart = CARTS.get(key) ?? new Map();
+  CARTS.set(key, cart);
+  const reply = (extra = {}) =>
+    sendJson(res, 200, {
+      items: [...cart].map(([id, quantity]) => cartItem(id, quantity)),
+      notices: [],
+      ...extra,
+    });
+  const itemId = pathname.startsWith("/api/v1/cart/items/") ? pathname.split("/").at(-1) : null;
+
+  if (req.method === "GET") return reply();
+  if (req.method === "DELETE") {
+    if (itemId) cart.delete(itemId);
+    else cart.clear();
+    return reply();
+  }
+  readJsonBody(req).then((body) => {
+    if (itemId) {
+      cart.set(itemId, body.quantity);
+      return reply();
+    }
+    const hadItems = cart.size > 0;
+    for (const line of body.items) {
+      cart.set(line.productSizeId, Math.max(cart.get(line.productSizeId) ?? 0, line.quantity));
+    }
+    return reply({ hadItems });
+  });
+}
+
 /** Sem estado: cada resposta é montada só com o que veio na requisição. */
 function handleOrderRequest(req, res, pathname) {
   if (parseCookies(req).dea_access !== VALID_ACCESS_TOKEN) {
@@ -423,7 +478,7 @@ const server = http.createServer((req, res) => {
 
   if (req.method === "OPTIONS") {
     res.writeHead(204, {
-      "access-control-allow-methods": "GET, POST, PATCH, OPTIONS",
+      "access-control-allow-methods": "GET, POST, PUT, PATCH, DELETE, OPTIONS",
       "access-control-allow-headers": "content-type",
     });
     res.end();
@@ -525,6 +580,11 @@ const server = http.createServer((req, res) => {
 
   if (pathname.startsWith("/api/v1/admin/")) {
     handleAdminRequest(req, res, pathname, searchParams);
+    return;
+  }
+
+  if (pathname === "/api/v1/cart" || pathname.startsWith("/api/v1/cart/")) {
+    handleCartRequest(req, res, pathname);
     return;
   }
 

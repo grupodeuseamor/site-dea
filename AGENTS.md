@@ -12,7 +12,7 @@ Este arquivo define as regras de arquitetura, padrões de código e diretrizes d
 - **Modelo de negócio e fechamento:** 
   - Produtos, tags e destaque da home vêm da API (`apps/api`, PostgreSQL); a área `/admin` faz o cadastro.
   - Cada produto tem até **5 imagens** (no bucket S3 ou URLs externas).
-  - O usuário pode adicionar múltiplos itens ao **carrinho de compras**, com persistência no `localStorage`.
+  - O usuário pode adicionar múltiplos itens ao **carrinho de compras**, com persistência no `localStorage` para visitantes e no banco para quem está logado.
   - Confirmar o pedido exige login: a API grava o pedido, reserva o estoque e o site oferece a mensagem pronta para o **WhatsApp** de quem atende os pedidos do grupo.
   - O pagamento é por PIX, enviado pelo WhatsApp, e a retirada acontece no encontro de quinta-feira.
 - **Stack Tecnológica:**
@@ -121,8 +121,9 @@ site-dea/
    - Não crie botões repetindo 15 classes do Tailwind. Use ou crie primitivas em `apps/web/src/components/ui/button.tsx`.
    - Utilize o padrão **shadcn/ui** para componentes interativos como a gaveta do carrinho (`Sheet`).
 
-2. **Gerenciamento do Carrinho (`localStorage`):**
+2. **Gerenciamento do Carrinho (`localStorage` e API):**
    - Isole o estado do carrinho em um hook reutilizável (`apps/web/src/components/providers/CartProvider.tsx`, que exporta o hook `useCart`).
+   - Sem login o carrinho fica no `localStorage`; com login, no banco (`/api/v1/cart`), e o do navegador é mesclado (item repetido fica com a maior quantidade) e apagado.
    - Previna erros de hidratação (SSR mismatch) lendo o `localStorage` apenas após a montagem do componente no cliente (`useEffect`).
 
 3. **Desacoplamento do WhatsApp (`apps/web/src/lib/whatsapp.ts`):**

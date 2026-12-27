@@ -124,6 +124,8 @@ test.describe("grade e filtros do catálogo", () => {
     const sortSelect = page.getByLabel("Ordenar por", { exact: true });
 
     await expect(searchInput).toBeVisible();
+    // A largura da ordenação só assenta quando o texto aparece.
+    await expect(sortSelect).toContainText("Nome");
     const searchInputBox = await searchInput.boundingBox();
     const sortBox = await sortSelect.boundingBox();
     expect(

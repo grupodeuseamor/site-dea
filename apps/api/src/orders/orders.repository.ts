@@ -112,6 +112,14 @@ export class OrdersRepository {
             items.push(await this.reserve(tx, line));
           }
 
+          // O que foi pedido sai do carrinho salvo.
+          await tx.cartItem.deleteMany({
+            where: {
+              userId: input.userId,
+              productSizeId: { in: lines.map((line) => line.productSizeId) },
+            },
+          });
+
           return tx.order.create({
             data: {
               userId: input.userId,
