@@ -73,8 +73,10 @@ Configure `DATABASE_URL` e descomente `OTEL_EXPORTER_OTLP_ENDPOINT=http://localh
 | Variável | Obrigatória | Uso |
 | --- | --- | --- |
 | `NEXT_PUBLIC_WHATSAPP_NUMBER` | Recomendada | Número que recebe os pedidos do carrinho, só dígitos (DDI + DDD + número), ex.: `5544999701412`. Sem ela, o carrinho esconde o botão "Confirmar pedido" e mostra um aviso. |
-| `API_URL` | Obrigatória em produção | URL versionada da API (ex.: `http://localhost:3001/api/v1`), usada só no servidor. |
-| `NEXT_PUBLIC_API_URL` | Recomendada para login | URL pública da API sem `/api/v1` (ex.: `http://localhost:3001`). Usada pelo navegador para iniciar o login Google e renovar/encerrar a sessão. Sem ela, `/login` mostra aviso de indisponibilidade. |
+| `API_URL` | Obrigatória em produção | URL versionada da API (ex.: `http://localhost:3001/api/v1`), usada no servidor e como destino do repasse de `/api/v1/*`. |
+| `NEXT_PUBLIC_API_URL` | Recomendada para login | Base que o navegador usa para chamar a API, sem `/api/v1`. Local: `http://localhost:3001`. No deploy: a URL do site (veja abaixo). Sem ela, `/login` mostra aviso de indisponibilidade. |
+
+**No deploy**, o navegador fala só com o domínio do site, que repassa `/api/v1/*` para a API; sem isso o cookie de sessão fica no domínio da API e o servidor do Next não o recebe. Na API, `PUBLIC_API_URL`, `WEB_APP_URL` e `CORS_ORIGINS` também recebem a URL do site, e a URI de redirecionamento do Google é `<site>/api/v1/auth/google/callback`. O repasse é definido no build: mudou `API_URL`, faça um novo deploy.
 
 Na Vercel, configure o **Root Directory** para `apps/web` e cadastre as variáveis em **Settings → Environment Variables** (Production e Preview). Por serem `NEXT_PUBLIC_`, os valores entram no bundle no build: depois de mudar, faça um novo deploy.
 
