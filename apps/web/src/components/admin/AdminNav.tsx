@@ -1,6 +1,6 @@
 "use client";
 
-import { ClipboardList, Package, Star, Tags } from "lucide-react";
+import { ClipboardList, Heart, Package, Star, Tags } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { cn } from "@/lib/utils";
@@ -17,6 +17,12 @@ const NAV_ITEMS = [
     label: "Produtos",
     icon: Package,
     match: (p: string) => p === "/admin" || p.startsWith("/admin/produtos"),
+  },
+  {
+    href: "/admin/interesses",
+    label: "Interesses",
+    icon: Heart,
+    match: (p: string) => p.startsWith("/admin/interesses"),
   },
   {
     href: "/admin/destaque",
@@ -40,7 +46,7 @@ export function AdminNav() {
       <p className="-rotate-1 self-start font-hand text-xl text-dea-heart">Painel admin</p>
 
       <nav aria-label="Navegação administrativa" className="border-b-2 border-dea-blue">
-        <ul className="grid grid-cols-4 items-end gap-1 sm:flex sm:px-3">
+        <ul className="grid grid-cols-5 items-end gap-1 sm:flex sm:px-3">
           {NAV_ITEMS.map((item) => {
             const active = item.match(pathname);
             const Icon = item.icon;

@@ -70,7 +70,6 @@ export interface ListProductsParams {
   sizes?: ProductSizeType[];
   minPriceCents?: number;
   maxPriceCents?: number;
-  inStock?: boolean;
   sortBy?: ProductSortBy;
   sortDir?: SortDir;
 }

@@ -29,9 +29,6 @@ const chipInputClasses =
 const chipClasses =
   "flex min-h-11 w-full items-center justify-center rounded-full border border-transparent bg-dea-sand px-4 text-center text-sm font-semibold text-dea-blue transition-colors peer-checked:bg-dea-blue peer-checked:text-dea-cream peer-hover:border-dea-blue peer-focus-visible:ring-3 peer-focus-visible:ring-dea-blue/50";
 
-const checkboxLabelClasses =
-  "flex min-h-11 cursor-pointer items-center gap-3 rounded-lg px-1 text-base text-dea-ink";
-
 function priceInputMatchesCents(value: string, cents: number | undefined): boolean {
   const trimmed = value.trim();
   if (cents === undefined) return trimmed === "";
@@ -285,18 +282,6 @@ export function CatalogFilterSidebar({
           )}
         </fieldset>
       </form>
-
-      <hr className="border-dea-line" />
-
-      <label className={checkboxLabelClasses}>
-        <input
-          type="checkbox"
-          checked={Boolean(optimisticParams.inStock)}
-          onChange={() => navigate({ inStock: optimisticParams.inStock ? undefined : true })}
-          className="size-4 shrink-0 accent-dea-blue"
-        />
-        <span>Somente em estoque</span>
-      </label>
     </div>
   );
 }

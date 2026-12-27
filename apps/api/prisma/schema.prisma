@@ -53,6 +53,7 @@ model ProductSize {
   product    Product     @relation(fields: [productId], references: [id], onDelete: Cascade)
   orderItems OrderItem[]
   cartItems  CartItem[]
+  wishlist   WishlistItem[]
 
   @@unique([productId, size])
   @@index([productId, active, deletedAt])
@@ -138,6 +139,7 @@ model User {
   orders          Order[]
   orderEvents     OrderStatusEvent[]
   cartItems       CartItem[]
+  wishlist        WishlistItem[]
 
   @@map("users")
 }
@@ -283,4 +285,21 @@ model CartItem {
   @@unique([userId, productSizeId])
   @@index([productSizeId])
   @@map("cart_items")
+}
+
+/// Interesse em um tamanho esgotado; não reserva estoque nem é pedido.
+model WishlistItem {
+  id            String   @id @default(uuid(7)) @db.Uuid
+  userId        String   @map("user_id") @db.Uuid
+  productSizeId String   @map("product_size_id") @db.Uuid
+  quantity      Int
+  createdAt     DateTime @default(now()) @map("created_at")
+  updatedAt     DateTime @updatedAt @map("updated_at")
+
+  user        User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  productSize ProductSize @relation(fields: [productSizeId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, productSizeId])
+  @@index([productSizeId])
+  @@map("wishlist_items")
 }

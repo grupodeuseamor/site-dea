@@ -32,8 +32,8 @@ export function ProductCard({ product }: ProductCardProps) {
           />
         )}
         {!isAvailable && (
-          <span className="absolute top-2 left-2 rounded-full bg-dea-cream px-3 py-1 text-xs font-semibold tracking-wider text-dea-heart uppercase">
-            Esgotado
+          <span className="absolute top-2 left-2 rounded-full bg-dea-cream px-3 py-1 text-xs font-semibold text-dea-heart">
+            Esgotado · peça o seu
           </span>
         )}
       </div>

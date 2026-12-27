@@ -5,6 +5,7 @@ import { useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { LinkedProviders } from "@/components/profile/LinkedProviders";
 import { LogoutButton } from "@/components/profile/LogoutButton";
+import { MyInterests } from "@/components/profile/MyInterests";
 import { MyOrders } from "@/components/profile/MyOrders";
 import { ProfileForm } from "@/components/profile/ProfileForm";
 import { ProfileInfo } from "@/components/profile/ProfileInfo";
@@ -28,8 +29,9 @@ function ProfileSkeleton() {
 export function ProfileView() {
   const { user, loading } = useAuth();
   const [editing, setEditing] = useState(false);
-  // A aba fica na URL (`?aba=pedidos`), para o link da confirmação e o recarregar.
-  const tab = useSearchParams().get("aba") === "pedidos" ? "pedidos" : "dados";
+  // A aba fica na URL (`?aba=pedidos`), para os links e o recarregar.
+  const aba = useSearchParams().get("aba");
+  const tab = aba === "pedidos" || aba === "interesses" ? aba : "dados";
 
   if (loading) {
     return <ProfileSkeleton />;
@@ -58,7 +60,7 @@ export function ProfileView() {
   }
 
   function handleTabChange(value: string) {
-    window.history.replaceState(null, "", value === "pedidos" ? "?aba=pedidos" : "/perfil");
+    window.history.replaceState(null, "", value === "dados" ? "/perfil" : `?aba=${value}`);
   }
 
   function handleEdit() {
@@ -87,6 +89,7 @@ export function ProfileView() {
           <TabsList aria-label="Seções do perfil">
             <TabsTrigger value="dados">Meus dados</TabsTrigger>
             <TabsTrigger value="pedidos">Meus pedidos</TabsTrigger>
+            <TabsTrigger value="interesses">Interesses</TabsTrigger>
           </TabsList>
           <TabsContent value="dados">
             <ProfileInfo user={user} onEdit={handleEdit} />
@@ -95,6 +98,9 @@ export function ProfileView() {
           </TabsContent>
           <TabsContent value="pedidos">
             <MyOrders />
+          </TabsContent>
+          <TabsContent value="interesses">
+            <MyInterests userId={user.id} />
           </TabsContent>
         </Tabs>
       )}

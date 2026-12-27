@@ -146,6 +146,7 @@ Todo novo módulo/endpoint deve instrumentar os três pilares:
 ### Decisões de Domínio já Fechadas (Catálogo)
 
 - **`products`:** sem `categoryId` (coberto por `tags`), sem `compareAtPrice`, sem `badge`, sem `order` manual (ordenação padrão `name asc`). Exige ≥ 1 registro em `product_sizes` (use `UNICO` quando não houver grade). `stockQuantity` e `available` (`deletedAt === null && active && stockQuantity > 0`) são expostos no endpoint público; a baixa de estoque ocorre em transação atômica na criação do pedido (`orders/`). O carrinho de quem está logado fica em `cart_items` (`cart/`) e não reserva estoque.
+- **`wishlist_items`:** interesse por tamanho, com quantidade (1 a 99), só para quem está logado e só em tamanho esgotado. Não reserva estoque; o pedido daquele tamanho apaga o interesse. `GET /api/v1/admin/wishlist` agrupa só os tamanhos sem estoque e expõe nome, telefone e e-mails de quem marcou (nunca em log ou métrica).
 - **`product_sizes`:** usa o enum `ProductSizeType` (`PP`, `P`, `M`, `G`, `GG`, `UNICO`), ordenado sempre por mapa fixo no mapper (`PP → P → M → G → GG → UNICO`). Adicionar um tamanho previamente soft-deletado restaura o registro existente. O payload exige ao menos um tamanho.
 - **`product_images`:** até 5 por produto; exclusão física, com posições `1..N` regravadas no salvamento. A imagem `position = 1` é a capa da vitrine. Ao integrar storage (S3/R2), checar se `store_settings.featured_image_url` não referencia a mesma URL antes de deletar do bucket.
 - **`store_settings`:** singleton (`id = 1`) com `featuredProductId?`, `featuredImageUrl?` e `featuredImageAlt?`. Quando `featuredImageUrl` é `null`, o endpoint público faz fallback automático para a imagem `position = 1` do produto destaque; se o produto estiver inativo, excluído ou sem estoque, retorna `featuredProduct: null, featuredImage: null`.
@@ -206,7 +207,7 @@ npm run test:e2e:db --workspace=@dea/api
 
 ## 6. Roadmap (Próximas Etapas)
 
-- Lista de interesse (`wishlist`).
+- Aviso quando um item da lista de interesse voltar ao estoque.
 - Cancelamento automático de pedidos não pagos (prazo a definir).
 - Login com Microsoft (o modelo já prevê o provedor).
 - Extrair `packages/shared/` para compartilhar schemas Zod e tipos entre `apps/web` e `apps/api`.

@@ -54,7 +54,6 @@ test("parseCatalogSearchParams valida enums, página e filtros múltiplos", () =
       sizes: "GG,P,GG",
       minPriceCents: "1000",
       maxPriceCents: "6500",
-      inStock: "true",
       sortBy: "priceCents",
       sortDir: "desc",
     }),
@@ -66,7 +65,6 @@ test("parseCatalogSearchParams valida enums, página e filtros múltiplos", () =
       sizes: ["GG", "P"],
       minPriceCents: 1000,
       maxPriceCents: 6500,
-      inStock: true,
       sortBy: "priceCents",
       sortDir: "desc",
     },
@@ -130,7 +128,6 @@ test("hasActiveCatalogFilters, countActiveCatalogFilters e buildCatalogHref pres
   assert.equal(hasActiveCatalogFilters({ ...base, sizes: ["P"] }), true);
   assert.equal(hasActiveCatalogFilters({ ...base, minPriceCents: 0 }), true);
   assert.equal(hasActiveCatalogFilters({ ...base, maxPriceCents: 5000 }), true);
-  assert.equal(hasActiveCatalogFilters({ ...base, inStock: true }), true);
 
   assert.equal(countActiveCatalogFilters(base), 0);
   assert.equal(
@@ -141,9 +138,8 @@ test("hasActiveCatalogFilters, countActiveCatalogFilters e buildCatalogHref pres
       sizes: ["P"],
       minPriceCents: 1000,
       maxPriceCents: 6500,
-      inStock: true,
     }),
-    6,
+    5,
   );
 
   assert.equal(buildCatalogHref(base, {}), "/#produtos");
@@ -155,11 +151,10 @@ test("hasActiveCatalogFilters, countActiveCatalogFilters e buildCatalogHref pres
         sizes: ["P"],
         minPriceCents: 1000,
         maxPriceCents: 6500,
-        inStock: true,
       },
       { sortBy: "priceCents", sortDir: "desc", page: 2 },
     ),
-    "/?tags=camisetas%2Cdevocao&sizes=P&minPriceCents=1000&maxPriceCents=6500&inStock=true&sortBy=priceCents&sortDir=desc&page=2#produtos",
+    "/?tags=camisetas%2Cdevocao&sizes=P&minPriceCents=1000&maxPriceCents=6500&sortBy=priceCents&sortDir=desc&page=2#produtos",
   );
   assert.equal(
     buildCatalogHref({ ...base, tags: ["camisetas"], page: 2 }, { tags: undefined, page: 1 }),

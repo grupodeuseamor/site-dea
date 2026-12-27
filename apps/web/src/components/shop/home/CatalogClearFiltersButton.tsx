@@ -23,7 +23,6 @@ export function CatalogClearFiltersButton({ params, className }: CatalogClearFil
       sizes: undefined,
       minPriceCents: undefined,
       maxPriceCents: undefined,
-      inStock: undefined,
       page: 1,
     });
     startTransition(() => {

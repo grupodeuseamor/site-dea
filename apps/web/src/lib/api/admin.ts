@@ -10,6 +10,7 @@ import type {
   ListAdminTagsParams,
   PaginatedResponse,
 } from "@/types/product";
+import type { WishlistDemand } from "@/types/wishlist";
 
 async function adminRequest<T>(
   path: string,
@@ -31,7 +32,6 @@ export async function listAdminProducts(
     sizes: params.sizes?.join(","),
     minPriceCents: params.minPriceCents,
     maxPriceCents: params.maxPriceCents,
-    inStock: params.inStock,
     active: params.active,
     includeDeleted: params.includeDeleted,
     sortBy: params.sortBy,
@@ -92,4 +92,9 @@ export async function listAdminOrders(
     method: "GET",
     cache: "no-store",
   });
+}
+
+export async function getAdminWishlistDemand(): Promise<ApiResult<WishlistDemand>> {
+  await connection();
+  return adminRequest<WishlistDemand>("/admin/wishlist");
 }

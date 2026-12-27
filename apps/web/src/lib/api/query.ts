@@ -91,9 +91,6 @@ export function parseCatalogSearchParams(
     maxPriceCents = undefined;
   }
 
-  const rawInStock = firstValue(raw.inStock);
-  const inStock = rawInStock === "true" ? true : undefined;
-
   const rawSortBy = firstValue(raw.sortBy);
   const sortBy =
     rawSortBy && VALID_SORT_BY.has(rawSortBy as ProductSortBy)
@@ -112,7 +109,6 @@ export function parseCatalogSearchParams(
     ...(sizes ? { sizes } : {}),
     ...(minPriceCents !== undefined ? { minPriceCents } : {}),
     ...(maxPriceCents !== undefined ? { maxPriceCents } : {}),
-    ...(inStock ? { inStock } : {}),
     sortBy,
     sortDir,
   };
@@ -125,8 +121,7 @@ export function hasActiveCatalogFilters(params: ListProductsParams): boolean {
       params.tags?.length ||
       params.sizes?.length ||
       params.minPriceCents !== undefined ||
-      params.maxPriceCents !== undefined ||
-      params.inStock,
+      params.maxPriceCents !== undefined,
   );
 }
 
@@ -137,7 +132,6 @@ export function countActiveCatalogFilters(params: ListProductsParams): number {
   count += params.tags?.length ?? 0;
   count += params.sizes?.length ?? 0;
   if (params.minPriceCents !== undefined || params.maxPriceCents !== undefined) count += 1;
-  if (params.inStock) count += 1;
   return count;
 }
 
@@ -154,7 +148,6 @@ export function buildCatalogHref(
   if (next.sizes?.length) query.set("sizes", next.sizes.join(","));
   if (next.minPriceCents !== undefined) query.set("minPriceCents", String(next.minPriceCents));
   if (next.maxPriceCents !== undefined) query.set("maxPriceCents", String(next.maxPriceCents));
-  if (next.inStock) query.set("inStock", "true");
 
   const sortBy = next.sortBy ?? "name";
   const sortDir = next.sortDir ?? "asc";

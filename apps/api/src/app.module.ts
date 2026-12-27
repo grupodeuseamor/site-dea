@@ -18,6 +18,7 @@ import { TagsModule } from "./tags/tags.module.js";
 import { serializeRequestForLog } from "./telemetry/http-log-serializers.js";
 import { HttpMetricsInterceptor } from "./telemetry/http-metrics.interceptor.js";
 import { UNMONITORED_PATHS } from "./telemetry/service-info.js";
+import { WishlistModule } from "./wishlist/wishlist.module.js";
 
 @Module({
   imports: [
@@ -96,6 +97,7 @@ import { UNMONITORED_PATHS } from "./telemetry/service-info.js";
     StoreSettingsModule,
     OrdersModule,
     CartModule,
+    WishlistModule,
   ],
   providers: [
     {

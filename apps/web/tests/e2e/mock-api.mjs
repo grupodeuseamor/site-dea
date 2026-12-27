@@ -191,6 +191,84 @@ function handleCartRequest(req, res, pathname) {
   });
 }
 
+/** Listas de interesse, separadas como os carrinhos. */
+const WISHLISTS = new Map();
+
+function wishlistItem(productSizeId, quantity) {
+  const [product, size] = PRODUCT_NAME_BY_SIZE.get(productSizeId);
+  return {
+    productSizeId,
+    slug: product.slug,
+    name: product.name,
+    size: size.size,
+    priceCents: product.priceCents,
+    image: product.images[0]?.url ?? "",
+    imageAlt: product.images[0]?.alt ?? product.name,
+    quantity,
+    available: size.stockQuantity > 0,
+    createdAt: TIMESTAMP,
+  };
+}
+
+function handleWishlistRequest(req, res, pathname) {
+  const cookies = parseCookies(req);
+  if (![VALID_ACCESS_TOKEN, ADMIN_ACCESS_TOKEN].includes(cookies.dea_access)) {
+    sendProblem(res, 401, "Unauthorized", "Sessão inválida ou expirada.");
+    return;
+  }
+  const key = cookies.mock_cart ?? cookies.dea_access;
+  const list = WISHLISTS.get(key) ?? new Map();
+  WISHLISTS.set(key, list);
+  const reply = () =>
+    sendJson(res, 200, { items: [...list].map(([id, quantity]) => wishlistItem(id, quantity)) });
+  const itemId = pathname.split("/").at(-1);
+
+  if (req.method === "GET") return reply();
+  if (req.method === "DELETE") {
+    list.delete(itemId);
+    return reply();
+  }
+  readJsonBody(req).then((body) => {
+    list.set(itemId, body.quantity);
+    reply();
+  });
+}
+
+function toWishlistDemand() {
+  const product = PRODUCTS.find((item) => item.sizes.some((size) => !size.available));
+  const size = product.sizes.find((item) => !item.available);
+  return {
+    products: [
+      {
+        productId: product.id,
+        name: product.name,
+        image: product.images[0]?.url ?? "",
+        imageAlt: product.images[0]?.alt ?? product.name,
+        active: true,
+        totalQuantity: 3,
+        totalPeople: 1,
+        sizes: [
+          {
+            productSizeId: size.id,
+            size: size.size,
+            quantity: 3,
+            people: [
+              {
+                userId: AUTH_USER.id,
+                name: AUTH_USER.name,
+                phone: AUTH_USER.phone,
+                emails: [AUTH_USER.email],
+                quantity: 3,
+                createdAt: TIMESTAMP,
+              },
+            ],
+          },
+        ],
+      },
+    ],
+  };
+}
+
 /** Sem estado: cada resposta é montada só com o que veio na requisição. */
 function handleOrderRequest(req, res, pathname) {
   if (parseCookies(req).dea_access !== VALID_ACCESS_TOKEN) {
@@ -296,6 +374,10 @@ function handleAdminRequest(req, res, pathname, searchParams) {
       items,
       meta: { page: 1, pageSize: 20, total: items.length, totalPages: items.length },
     });
+    return;
+  }
+  if (pathname === "/api/v1/admin/wishlist" && req.method === "GET") {
+    sendJson(res, 200, toWishlistDemand());
     return;
   }
   if (pathname.endsWith("/advance") && req.method === "POST") {
@@ -585,6 +667,11 @@ const server = http.createServer((req, res) => {
 
   if (pathname === "/api/v1/cart" || pathname.startsWith("/api/v1/cart/")) {
     handleCartRequest(req, res, pathname);
+    return;
+  }
+
+  if (pathname === "/api/v1/wishlist" || pathname.startsWith("/api/v1/wishlist/")) {
+    handleWishlistRequest(req, res, pathname);
     return;
   }
 

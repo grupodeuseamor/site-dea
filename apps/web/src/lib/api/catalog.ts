@@ -33,7 +33,6 @@ export async function listProducts(
     sizes: params.sizes?.join(","),
     minPriceCents: params.minPriceCents,
     maxPriceCents: params.maxPriceCents,
-    inStock: params.inStock,
     sortBy: params.sortBy,
     sortDir: params.sortDir,
   });

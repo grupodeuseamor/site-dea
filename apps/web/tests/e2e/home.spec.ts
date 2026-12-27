@@ -36,10 +36,10 @@ test.describe("grade e filtros do catálogo", () => {
         `/produtos/${product.slug}`,
       );
     }
-    await expect(grid.getByText("Esgotado", { exact: true })).toHaveCount(1);
+    await expect(grid.getByText("Esgotado · peça o seu", { exact: true })).toHaveCount(1);
   });
 
-  test("sidebar no desktop filtra por múltiplas categorias, tamanho e estoque com estado na URL", async ({
+  test("sidebar no desktop filtra por múltiplas categorias e tamanho com estado na URL", async ({
     page,
   }) => {
     await page.goto("/");
@@ -92,16 +92,8 @@ test.describe("grade e filtros do catálogo", () => {
     await sidebar.getByRole("checkbox", { name: "Único", exact: true }).check();
     await expect(grid.getByRole("listitem")).toHaveCount(2);
 
-    await sidebar.getByRole("checkbox", { name: "Somente em estoque", exact: true }).check();
-    await expect(grid.getByRole("listitem")).toHaveCount(1);
-    await expect(
-      grid.getByRole("link", { name: "Terço de Madeira Azul", exact: true }),
-    ).toBeVisible();
-    await expect.poll(() => new URL(page.url()).searchParams.get("inStock")).toBe("true");
-
     await sidebar.getByRole("checkbox", { name: "Acessórios", exact: true }).uncheck();
     await expect.poll(() => new URL(page.url()).searchParams.get("tags")).toBe("devocao");
-    expect(new URL(page.url()).searchParams.get("inStock")).toBe("true");
     await expect(grid.getByRole("listitem")).toHaveCount(1);
 
     await sidebar.getByRole("button", { name: "Limpar filtros", exact: true }).click();
@@ -326,7 +318,11 @@ test.describe("detalhes do produto e carrinho alinhados ao backend", () => {
     page,
   }) => {
     await page.goto("/produtos/camiseta-sagrado-coracao");
-    await expect(page.getByRole("radio", { name: /G \(esgotado\)/ })).toBeDisabled();
+    await page.getByRole("radio", { name: /G \(esgotado\)/ }).click();
+    await expect(
+      page.getByRole("link", { name: "Entrar para marcar interesse", exact: true }),
+    ).toBeVisible();
+    await expect(page.getByRole("button", { name: "Adicionar ao carrinho" })).toHaveCount(0);
 
     await page.getByRole("button", { name: "Próxima imagem" }).click();
     await expect(page.getByRole("button", { name: "Ver foto 2 de 2" })).toHaveAttribute(
@@ -376,9 +372,12 @@ test.describe("detalhes do produto e carrinho alinhados ao backend", () => {
     await expect(item.first()).toBeVisible();
   });
 
-  test("produto esgotado desabilita botão de compra", async ({ page }) => {
+  test("produto esgotado troca a compra pelo convite para entrar", async ({ page }) => {
     await page.goto("/produtos/caneca-deus-e-amor");
-    await expect(page.getByRole("button", { name: "Esgotado" })).toBeDisabled();
+    await expect(page.getByRole("button", { name: "Adicionar ao carrinho" })).toHaveCount(0);
+    await expect(
+      page.getByRole("link", { name: "Entrar para marcar interesse", exact: true }),
+    ).toHaveAttribute("href", "/login?returnTo=%2Fprodutos%2Fcaneca-deus-e-amor");
   });
 
   test("tag do produto leva ao filtro de categorias da vitrine", async ({ page }) => {

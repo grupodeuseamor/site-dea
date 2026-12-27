@@ -120,6 +120,14 @@ export class OrdersRepository {
             },
           });
 
+          // Quem comprou não precisa mais aparecer na lista de interesse.
+          await tx.wishlistItem.deleteMany({
+            where: {
+              userId: input.userId,
+              productSizeId: { in: lines.map((line) => line.productSizeId) },
+            },
+          });
+
           return tx.order.create({
             data: {
               userId: input.userId,

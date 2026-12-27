@@ -6,10 +6,13 @@ import Link from "next/link";
 import { useId, useState } from "react";
 import { Polaroid } from "@/components/decor/Polaroid";
 import { PriceSeal } from "@/components/decor/PriceSeal";
+import { useAuth } from "@/components/providers/AuthProvider";
 import { MAX_QUANTITY, useCart } from "@/components/providers/CartProvider";
 import { QuantityStepper } from "@/components/shop/cart/QuantityStepper";
 import { Button } from "@/components/ui/button";
+import { buildLoginPageHref } from "@/lib/auth";
 import { formatCentsToBRL, formatSizeLabel } from "@/lib/formatters";
+import { useWishlist } from "@/lib/use-wishlist";
 import { cn } from "@/lib/utils";
 import type { Product } from "@/types/product";
 
@@ -21,6 +24,7 @@ interface ProductDetailsProps {
  * Página de Detalhes alinhada ao contrato da API:
  * - Oculta o seletor quando há apenas `UNICO`.
  * - Limita a quantidade ao `stockQuantity` do tamanho selecionado.
+ * - Em tamanho esgotado, troca o carrinho pela lista de interesse (exige login).
  * - Alterna entre múltiplas imagens por setas na imagem principal ou miniaturas.
  */
 export function ProductDetails({ product }: ProductDetailsProps) {
@@ -29,13 +33,7 @@ export function ProductDetails({ product }: ProductDetailsProps) {
 
   const isSingleUnico = product.sizes.length === 1 && product.sizes[0]?.size === "UNICO";
   const anyAvailable = product.sizes.some((size) => size.available);
-  const initialSizeId = isSingleUnico
-    ? product.sizes[0]?.available
-      ? product.sizes[0].id
-      : undefined
-    : product.sizes.length === 1 && product.sizes[0]?.available
-      ? product.sizes[0].id
-      : undefined;
+  const initialSizeId = product.sizes.length === 1 ? product.sizes[0]?.id : undefined;
 
   const [selectedSizeId, setSelectedSizeId] = useState<string | undefined>(initialSizeId);
   const [activeImageIndex, setActiveImageIndex] = useState(0);
@@ -48,9 +46,17 @@ export function ProductDetails({ product }: ProductDetailsProps) {
   const activeImage = product.images[activeImageIndex] ?? product.images[0];
   const coverImage = product.images[0];
   const showSizeSelector = !isSingleUnico && product.sizes.length > 0;
-  const maxStock = selectedSize
-    ? Math.max(1, Math.min(MAX_QUANTITY, selectedSize.stockQuantity))
-    : MAX_QUANTITY;
+  // Sem tamanho escolhido, o produto todo esgotado já mostra a lista de interesse.
+  const soldOut = selectedSize ? !selectedSize.available : !anyAvailable;
+  const maxStock =
+    selectedSize && !soldOut
+      ? Math.max(1, Math.min(MAX_QUANTITY, selectedSize.stockQuantity))
+      : MAX_QUANTITY;
+
+  const { user, loading: loadingUser } = useAuth();
+  const wishlist = useWishlist(user?.id);
+  const interest = wishlist.items.find((item) => item.productSizeId === selectedSize?.id);
+  const [saving, setSaving] = useState(false);
 
   function showPreviousImage() {
     setActiveImageIndex((current) => (current - 1 + imageCount) % imageCount);
@@ -62,22 +68,30 @@ export function ProductDetails({ product }: ProductDetailsProps) {
 
   function handleSelectSize(sizeId: string, stockQuantity: number) {
     setSelectedSizeId(sizeId);
-    setQuantity((current) => Math.max(1, Math.min(current, stockQuantity)));
+    const saved = wishlist.items.find((item) => item.productSizeId === sizeId);
+    setQuantity((current) => saved?.quantity ?? Math.max(1, Math.min(current, stockQuantity)));
     setError(null);
     setAdded(false);
   }
 
-  function handleAdd() {
-    if (!anyAvailable) {
-      setError("Este produto está esgotado no momento.");
+  async function handleInterest(action: () => Promise<string | null>) {
+    setSaving(true);
+    setError(null);
+    setError(await action());
+    setSaving(false);
+  }
+
+  function handleSaveInterest() {
+    if (!selectedSize) {
+      setError("Escolha um tamanho antes de marcar interesse.");
       return;
     }
+    void handleInterest(() => wishlist.save(selectedSize.id, quantity));
+  }
+
+  function handleAdd() {
     if (!selectedSize) {
       setError("Escolha um tamanho antes de adicionar.");
-      return;
-    }
-    if (!selectedSize.available || selectedSize.stockQuantity < 1) {
-      setError("Este tamanho está esgotado.");
       return;
     }
 
@@ -209,15 +223,16 @@ export function ProductDetails({ product }: ProductDetailsProps) {
                     type="button"
                     role="radio"
                     aria-checked={selected}
-                    disabled={!sizeOption.available}
+                    // Esgotado continua selecionável, para a lista de interesse.
+                    disabled={!sizeOption.available && sizeOption.stockQuantity > 0}
                     onClick={() => handleSelectSize(sizeOption.id, sizeOption.stockQuantity)}
                     className={cn(
                       "min-h-11 min-w-11 cursor-pointer rounded-full border px-4 font-semibold outline-none transition-colors focus-visible:ring-3 focus-visible:ring-dea-blue/50",
                       selected
                         ? "border-dea-blue bg-dea-blue text-dea-cream"
                         : "border-dea-blue/40 bg-dea-cream text-dea-blue hover:border-dea-blue",
-                      !sizeOption.available &&
-                        "cursor-not-allowed text-dea-muted line-through opacity-60",
+                      !sizeOption.available && "line-through",
+                      !sizeOption.available && !selected && "text-dea-muted",
                     )}
                   >
                     {label}
@@ -229,43 +244,82 @@ export function ProductDetails({ product }: ProductDetailsProps) {
           </div>
         )}
 
-        {anyAvailable && (
-          <div className="flex flex-col gap-2">
-            <p className="text-sm font-semibold text-dea-muted">Quantidade</p>
-            <div className="flex flex-wrap items-center gap-3">
-              <QuantityStepper
-                value={quantity}
-                max={maxStock}
-                disabled={!selectedSize}
-                label="Quantidade"
-                onChange={(value) => {
-                  setQuantity(value);
-                  setAdded(false);
-                }}
-              />
-              {selectedSize && (
-                <span className="text-sm text-dea-muted">
-                  {selectedSize.stockQuantity === 1
-                    ? "Resta 1 unidade"
-                    : `${selectedSize.stockQuantity} disponíveis`}
-                </span>
-              )}
-            </div>
+        <div className="flex flex-col gap-2">
+          <p className="text-sm font-semibold text-dea-muted">Quantidade</p>
+          <div className="flex flex-wrap items-center gap-3">
+            <QuantityStepper
+              value={quantity}
+              max={maxStock}
+              disabled={!selectedSize}
+              label="Quantidade"
+              onChange={(value) => {
+                setQuantity(value);
+                setAdded(false);
+              }}
+            />
+            {selectedSize && !soldOut && (
+              <span className="text-sm text-dea-muted">
+                {selectedSize.stockQuantity === 1
+                  ? "Resta 1 unidade"
+                  : `${selectedSize.stockQuantity} disponíveis`}
+              </span>
+            )}
           </div>
-        )}
+        </div>
 
         <div className="flex flex-col gap-2">
-          <Button
-            size="lg"
-            className="w-full text-base"
-            onClick={handleAdd}
-            disabled={!anyAvailable}
-          >
-            {anyAvailable ? "Adicionar ao carrinho" : "Esgotado"}
-          </Button>
+          {soldOut ? (
+            <>
+              <p className="text-sm text-dea-ink">
+                Esgotado. Marque seu interesse para entrar na conta do próximo pedido ao fornecedor.
+                Não é reserva nem compra.
+              </p>
+              {!loadingUser && !user ? (
+                <Button asChild size="lg" className="w-full text-base">
+                  <Link href={buildLoginPageHref(`/produtos/${product.slug}`)}>
+                    Entrar para marcar interesse
+                  </Link>
+                </Button>
+              ) : (
+                <Button
+                  size="lg"
+                  className="w-full text-base"
+                  onClick={handleSaveInterest}
+                  disabled={loadingUser || saving}
+                >
+                  {interest ? "Atualizar quantidade" : "Tenho interesse"}
+                </Button>
+              )}
+              {interest && (
+                <Button
+                  variant="outline"
+                  onClick={() => void handleInterest(() => wishlist.remove(interest.productSizeId))}
+                  disabled={saving}
+                >
+                  Remover interesse
+                </Button>
+              )}
+            </>
+          ) : (
+            <Button size="lg" className="w-full text-base" onClick={handleAdd}>
+              Adicionar ao carrinho
+            </Button>
+          )}
           <p role="status" aria-live="polite" className="min-h-6 text-sm">
             {error && <span className="text-dea-heart">{error}</span>}
-            {added && (
+            {!error && soldOut && interest && (
+              <span className="inline-flex flex-wrap items-center gap-1 text-dea-good">
+                <Check className="size-4" aria-hidden="true" /> Interesse marcado:{" "}
+                {interest.quantity} un.{" "}
+                <Link
+                  href="/perfil?aba=interesses"
+                  className="font-semibold text-dea-blue underline underline-offset-4"
+                >
+                  Ver meus interesses
+                </Link>
+              </span>
+            )}
+            {added && !soldOut && (
               <span className="inline-flex items-center gap-1 text-dea-good">
                 <Check className="size-4" aria-hidden="true" /> Adicionado!{" "}
                 <Link
