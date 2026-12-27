@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, Loader2, Save, Trash2 } from "lucide-react";
+import { Check, EyeOff, Loader2, Save, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -12,6 +12,7 @@ import {
 import { ImageUploader } from "@/components/admin/ImageUploader";
 import { type DraftSize, SizeMatrixEditor } from "@/components/admin/SizeMatrixEditor";
 import { Button } from "@/components/ui/button";
+import { Switch } from "@/components/ui/switch";
 import { type DraftImage, MAX_PRODUCT_IMAGES, revokeDraftPreview } from "@/lib/admin/image-drafts";
 import { toggleId, toProductPayloadFields, validateProductForm } from "@/lib/admin/product-form";
 import { uploadDraftImages } from "@/lib/admin/uploads";
@@ -202,8 +203,9 @@ export function ProductEditManager({
   return (
     <div className="flex flex-col gap-6">
       {isDeleted && (
-        <p className="rounded-lg border border-dea-heart/30 bg-dea-heart/10 p-3 text-sm font-semibold text-dea-heart">
-          Este produto está removido (soft delete) e não aparece na vitrine.
+        <p className="flex w-fit items-center gap-2 rounded-lg bg-dea-heart/10 px-3 py-2 text-sm font-semibold text-dea-heart">
+          <EyeOff aria-hidden="true" className="size-4" />
+          Removido
         </p>
       )}
 
@@ -266,13 +268,7 @@ export function ProductEditManager({
           </label>
 
           <label className="mt-2 inline-flex min-h-11 cursor-pointer items-center gap-2 self-end text-sm font-semibold text-dea-ink">
-            <input
-              type="checkbox"
-              disabled={disabled}
-              checked={active}
-              onChange={(event) => setActive(event.target.checked)}
-              className="size-4 accent-dea-blue"
-            />
+            <Switch disabled={disabled} checked={active} onCheckedChange={setActive} />
             Produto ativo na vitrine
           </label>
         </div>

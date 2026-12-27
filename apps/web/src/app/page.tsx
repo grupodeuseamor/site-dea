@@ -146,7 +146,12 @@ async function CatalogSection({ searchParams }: { searchParams: Promise<RawSearc
       <div className="flex min-w-0 flex-col lg:col-span-3">
         <div className="mb-4 flex flex-col-reverse gap-3 lg:flex-row lg:items-end lg:gap-4">
           <CatalogSearch params={params} />
-          <CatalogToolbar tags={tags} params={params} tagsUnavailable={tagsUnavailable} />
+          <CatalogToolbar
+            tags={tags}
+            params={params}
+            tagsUnavailable={tagsUnavailable}
+            resultCount={productsResult.data.meta.total}
+          />
         </div>
         <ProductGrid
           products={productsResult.data.items}

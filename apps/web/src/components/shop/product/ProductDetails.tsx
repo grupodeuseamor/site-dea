@@ -9,6 +9,11 @@ import { PriceSeal } from "@/components/decor/PriceSeal";
 import { useAuth } from "@/components/providers/AuthProvider";
 import { MAX_QUANTITY, useCart } from "@/components/providers/CartProvider";
 import { QuantityStepper } from "@/components/shop/cart/QuantityStepper";
+import {
+  sizeCircleClasses,
+  sizeCircleIdleClasses,
+  sizeCircleSelectedClasses,
+} from "@/components/shop/shared/size-circle";
 import { Button } from "@/components/ui/button";
 import { buildLoginPageHref } from "@/lib/auth";
 import { formatCentsToBRL, formatSizeLabel } from "@/lib/formatters";
@@ -227,10 +232,10 @@ export function ProductDetails({ product }: ProductDetailsProps) {
                     disabled={!sizeOption.available && sizeOption.stockQuantity > 0}
                     onClick={() => handleSelectSize(sizeOption.id, sizeOption.stockQuantity)}
                     className={cn(
-                      "min-h-11 min-w-11 cursor-pointer rounded-full border px-4 font-semibold outline-none transition-colors focus-visible:ring-3 focus-visible:ring-dea-blue/50",
-                      selected
-                        ? "border-dea-blue bg-dea-blue text-dea-cream"
-                        : "border-dea-blue/40 bg-dea-cream text-dea-blue hover:border-dea-blue",
+                      sizeCircleClasses,
+                      "cursor-pointer outline-none focus-visible:ring-3 focus-visible:ring-dea-blue/50",
+                      selected ? sizeCircleSelectedClasses : sizeCircleIdleClasses,
+                      sizeOption.size === "UNICO" && "text-xs",
                       !sizeOption.available && "line-through",
                       !sizeOption.available && !selected && "text-dea-muted",
                     )}
@@ -270,10 +275,7 @@ export function ProductDetails({ product }: ProductDetailsProps) {
         <div className="flex flex-col gap-2">
           {soldOut ? (
             <>
-              <p className="text-sm text-dea-ink">
-                Esgotado. Marque seu interesse para entrar na conta do próximo pedido ao fornecedor.
-                Não é reserva nem compra.
-              </p>
+              <p className="text-sm text-dea-ink">Esgotado · marcar interesse não reserva</p>
               {!loadingUser && !user ? (
                 <Button asChild size="lg" className="w-full text-base">
                   <Link href={buildLoginPageHref(`/produtos/${product.slug}`)}>

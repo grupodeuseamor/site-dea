@@ -53,6 +53,14 @@
         "domains": {
           "next": "recommended",
           "react": "recommended"
+        },
+        "rules": {
+          "a11y": {
+            "noLabelWithoutControl": {
+              "level": "error",
+              "options": { "inputComponents": ["Checkbox", "Switch"] }
+            }
+          }
         }
       }
     },

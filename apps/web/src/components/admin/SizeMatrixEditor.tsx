@@ -10,6 +10,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { Switch } from "@/components/ui/switch";
 import { formatSizeLabel } from "@/lib/formatters";
 import { PRODUCT_SIZE_TYPES, type ProductSizeType } from "@/types/product";
 
@@ -115,11 +116,9 @@ export function SizeMatrixEditor({ sizes, onChange }: SizeMatrixEditorProps) {
             </label>
 
             <label className="mt-4 inline-flex min-h-11 cursor-pointer items-center gap-2 text-sm text-dea-ink">
-              <input
-                type="checkbox"
+              <Switch
                 checked={row.active}
-                onChange={(event) => updateRow(index, { active: event.target.checked })}
-                className="size-4 accent-dea-blue"
+                onCheckedChange={(checked) => updateRow(index, { active: checked })}
               />
               Ativo
             </label>
@@ -138,10 +137,7 @@ export function SizeMatrixEditor({ sizes, onChange }: SizeMatrixEditorProps) {
           </li>
         ))}
       </ul>
-      <p className="text-xs text-dea-muted">
-        O disponível não conta as unidades reservadas em pedidos. Use &ldquo;Único&rdquo; quando o
-        produto não tiver grade de tamanhos. Todo produto exige ao menos 1 tamanho.
-      </p>
+      <p className="text-xs text-dea-muted">Não inclui unidades reservadas em pedidos.</p>
     </div>
   );
 }

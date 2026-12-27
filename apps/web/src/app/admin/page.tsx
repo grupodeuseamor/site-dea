@@ -2,6 +2,7 @@ import { Plus } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { Suspense } from "react";
+import { InternalNoteButton } from "@/components/admin/InternalNoteButton";
 import { ProductFiltersBar } from "@/components/admin/ProductFiltersBar";
 import { ApiErrorState } from "@/components/shop/shared/ApiErrorState";
 import { Button } from "@/components/ui/button";
@@ -107,11 +108,16 @@ async function AdminProductsList({
                   </p>
                 </div>
 
-                <Button asChild variant="outline">
-                  <Link href={`/admin/produtos/${product.id}`}>
-                    {isDeleted ? "Visualizar" : "Editar"}
-                  </Link>
-                </Button>
+                <div className="flex items-center justify-end gap-2">
+                  {product.internalNote && (
+                    <InternalNoteButton productName={product.name} note={product.internalNote} />
+                  )}
+                  <Button asChild variant="outline" className="flex-1 sm:flex-none">
+                    <Link href={`/admin/produtos/${product.id}`}>
+                      {isDeleted ? "Visualizar" : "Editar"}
+                    </Link>
+                  </Button>
+                </div>
               </li>
             );
           })}

@@ -14,8 +14,7 @@ import { Button } from "@/components/ui/button";
 import type { Order } from "@/types/order";
 
 function CartTitle({ count }: { count?: number }) {
-  const suffix =
-    count === undefined ? "" : ` - ${count} ${count === 1 ? "item anotado" : "itens anotados"}`;
+  const suffix = !count ? "" : ` - ${count} ${count === 1 ? "item anotado" : "itens anotados"}`;
   return (
     <h1 className="relative w-fit font-display text-3xl font-black font-soft text-dea-blue sm:text-4xl">
       Meu carrinho{suffix}

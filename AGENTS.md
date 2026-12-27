@@ -194,7 +194,7 @@ As variáveis semânticas do shadcn (`--primary`, `--background`...) estão mape
 | `text-destructive` | `dea-heart` |
 | `ring-ring` (foco) | `dea-blue` |
 
-Fora de `ui/`, continue usando as classes `dea-*` normalmente. Primitivas instaladas hoje em `src/components/ui/`: **`button`**, **`dropdown-menu`**, **`select`**, **`sheet`**, **`skeleton`** e **`tabs`**.
+Fora de `ui/`, continue usando as classes `dea-*` normalmente. Primitivas instaladas hoje em `src/components/ui/`: **`button`**, **`checkbox`**, **`dropdown-menu`**, **`popover`**, **`select`**, **`sheet`**, **`skeleton`**, **`switch`** e **`tabs`**.
 
 > **Nota de estilo:** o CLI `init` usou o preset `radix-nova` (`components.json` → `"style": "radix-nova"`), que gera componentes com `radix-ui` unificado, pacote `cn` e ícones `lucide-react`.
 

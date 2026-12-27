@@ -2,6 +2,8 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useId, useOptimistic, useRef, useState, useTransition } from "react";
+import { sizeCircleClasses, sizeCircleIdleClasses } from "@/components/shop/shared/size-circle";
+import { Checkbox } from "@/components/ui/checkbox";
 import { buildCatalogHref, MAX_PRICE_CENTS } from "@/lib/api/query";
 import { formatSizeLabel } from "@/lib/formatters";
 import { centsToBRLInput, parseBRLToCents } from "@/lib/money";
@@ -21,13 +23,6 @@ interface CatalogFilterSidebarProps {
 
 const controlClasses =
   "min-h-11 w-full rounded-xl border border-dea-line bg-dea-paper px-3 text-base text-dea-ink outline-none placeholder:text-dea-muted focus-visible:border-dea-blue focus-visible:ring-3 focus-visible:ring-dea-blue/30";
-
-// Chip de filtro: o checkbox continua real (teclado e leitor de tela), invisível sobre a etiqueta.
-const chipInputClasses =
-  "peer absolute inset-0 z-10 cursor-pointer appearance-none rounded-full outline-none";
-
-const chipClasses =
-  "flex min-h-11 w-full items-center justify-center rounded-full border border-transparent bg-dea-sand px-4 text-center text-sm font-semibold text-dea-blue transition-colors peer-checked:bg-dea-blue peer-checked:text-dea-cream peer-hover:border-dea-blue peer-focus-visible:ring-3 peer-focus-visible:ring-dea-blue/50";
 
 function priceInputMatchesCents(value: string, cents: number | undefined): boolean {
   const trimmed = value.trim();
@@ -177,16 +172,17 @@ export function CatalogFilterSidebar({
           Categorias
         </legend>
         {tags.length > 0 ? (
-          <div className="flex flex-wrap gap-2">
+          <div className="flex flex-col">
             {tags.map((tag) => (
-              <label key={tag.id} className="relative flex max-w-full">
-                <input
-                  type="checkbox"
+              <label
+                key={tag.id}
+                className="flex min-h-11 cursor-pointer items-center gap-3 text-base text-dea-ink"
+              >
+                <Checkbox
                   checked={activeTags.includes(tag.slug)}
-                  onChange={() => toggleTag(tag.slug)}
-                  className={chipInputClasses}
+                  onCheckedChange={() => toggleTag(tag.slug)}
                 />
-                <span className={chipClasses}>{tag.name}</span>
+                <span className="min-w-0 break-words">{tag.name}</span>
               </label>
             ))}
           </div>
@@ -208,16 +204,26 @@ export function CatalogFilterSidebar({
         <legend className="mb-1 font-display text-base font-black font-soft text-dea-blue">
           Tamanhos
         </legend>
-        <div className="grid grid-cols-3 gap-1">
+        <div className="grid grid-cols-3 justify-items-center gap-2">
           {PRODUCT_SIZE_TYPES.map((size) => (
             <label key={size} className="relative flex">
+              {/* O checkbox continua real (teclado e leitor de tela), invisível sobre o círculo. */}
               <input
                 type="checkbox"
                 checked={activeSizes.includes(size)}
                 onChange={() => toggleSize(size)}
-                className={chipInputClasses}
+                className="peer absolute inset-0 z-10 cursor-pointer appearance-none rounded-full outline-none"
               />
-              <span className={cn(chipClasses, "px-1")}>{formatSizeLabel(size)}</span>
+              <span
+                className={cn(
+                  sizeCircleClasses,
+                  sizeCircleIdleClasses,
+                  "peer-checked:border-dea-blue peer-checked:bg-dea-blue peer-checked:text-dea-cream peer-focus-visible:ring-3 peer-focus-visible:ring-dea-blue/50",
+                  size === "UNICO" && "text-xs",
+                )}
+              >
+                {formatSizeLabel(size)}
+              </span>
             </label>
           ))}
         </div>

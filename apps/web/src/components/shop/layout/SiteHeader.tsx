@@ -17,7 +17,7 @@ export function SiteHeader() {
         >
           <Logo className="h-12 text-dea-blue" />
           <span className="flex min-w-0 flex-col pb-1 leading-none">
-            <span className="relative truncate font-display text-lg font-black font-soft text-dea-blue sm:text-xl">
+            <span className="relative font-display text-base font-black font-soft text-dea-blue sm:text-xl">
               {SITE_NAME}
               <HandDrawing
                 name="sublinhado"

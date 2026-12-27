@@ -16,7 +16,6 @@ import {
 import {
   Sheet,
   SheetContent,
-  SheetDescription,
   SheetFooter,
   SheetHeader,
   SheetTitle,
@@ -34,6 +33,7 @@ interface CatalogToolbarProps {
   tags: Tag[];
   params: ListProductsParams;
   tagsUnavailable?: boolean;
+  resultCount: number;
 }
 
 const SORT_OPTIONS: Array<{
@@ -49,7 +49,12 @@ const SORT_OPTIONS: Array<{
   { value: "createdAt:desc", label: "Mais recentes", sortBy: "createdAt", sortDir: "desc" },
 ];
 
-export function CatalogToolbar({ tags, params, tagsUnavailable = false }: CatalogToolbarProps) {
+export function CatalogToolbar({
+  tags,
+  params,
+  tagsUnavailable = false,
+  resultCount,
+}: CatalogToolbarProps) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [filtersOpen, setFiltersOpen] = useState(false);
@@ -96,21 +101,20 @@ export function CatalogToolbar({ tags, params, tagsUnavailable = false }: Catalo
               )}
             </Button>
           </SheetTrigger>
-          <SheetContent side="left" className="gap-0 p-0">
+          <SheetContent side="left" className="gap-0 p-0" aria-describedby={undefined}>
             <SheetHeader className="border-b border-dea-line pr-14">
               <SheetTitle className="font-display text-xl font-black font-soft text-dea-blue">
                 Filtros
               </SheetTitle>
-              <SheetDescription>
-                Refine a vitrine por categoria, tamanho, preço e disponibilidade.
-              </SheetDescription>
             </SheetHeader>
             <div className="flex-1 overflow-y-auto px-4 py-4">
               <CatalogFilterSidebar tags={tags} params={params} tagsUnavailable={tagsUnavailable} />
             </div>
             <SheetFooter className="border-t border-dea-line">
               <Button type="button" onClick={() => setFiltersOpen(false)} className="w-full">
-                Ver resultados
+                {resultCount === 0
+                  ? "Ver resultados"
+                  : `Ver ${resultCount} ${resultCount === 1 ? "produto" : "produtos"}`}
               </Button>
             </SheetFooter>
           </SheetContent>

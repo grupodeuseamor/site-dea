@@ -32,9 +32,6 @@ export function LoginPanel() {
       <h1 id="login-titulo" className="font-display text-3xl font-black font-soft text-dea-blue">
         Entrar
       </h1>
-      <p className="mt-2 text-base text-dea-muted">
-        Use sua conta do Google para entrar no site do Grupo Deus é Amor.
-      </p>
 
       {errorMessage && (
         <p

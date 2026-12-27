@@ -6,6 +6,7 @@ import {
   SearchFilter,
   useFilterNavigation,
 } from "@/components/admin/filter-controls";
+import { Checkbox } from "@/components/ui/checkbox";
 import {
   Select,
   SelectContent,
@@ -95,14 +96,12 @@ export function ProductFiltersBar({ filters }: { filters: ProductFilters }) {
 
       <div className="flex items-center justify-between gap-2">
         <label className="inline-flex min-h-11 cursor-pointer items-center gap-2 text-sm text-dea-ink">
-          <input
-            type="checkbox"
+          <Checkbox
             checked={includeDeleted}
-            onChange={(event) => {
-              setIncludeDeleted(event.target.checked);
-              apply({ includeDeleted: event.target.checked });
+            onCheckedChange={(checked) => {
+              setIncludeDeleted(checked === true);
+              apply({ includeDeleted: checked === true });
             }}
-            className="size-4 accent-dea-blue"
           />
           Incluir removidos
         </label>

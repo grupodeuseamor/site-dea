@@ -233,7 +233,7 @@ test.describe("grade e filtros do catálogo", () => {
     // O restante da página fica `aria-hidden` enquanto o diálogo modal está aberto.
     await expect(page.locator("#produtos li")).toHaveCount(1);
 
-    await dialog.getByRole("button", { name: "Ver resultados", exact: true }).click();
+    await dialog.getByRole("button", { name: "Ver 1 produto", exact: true }).click();
     await expect(dialog).toBeHidden();
     await expect(grid.getByRole("listitem")).toHaveCount(1);
     await expect(

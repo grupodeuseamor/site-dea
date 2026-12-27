@@ -14,7 +14,6 @@ export default function NotFound() {
         Página não encontrada
       </h1>
       <p className="font-hand text-2xl text-dea-blue">Mas até a ovelha perdida foi encontrada.</p>
-      <p className="text-base text-dea-muted">Volta pra loja que a gente te ajuda.</p>
       <Button asChild size="lg">
         <Link href="/">Voltar à loja</Link>
       </Button>

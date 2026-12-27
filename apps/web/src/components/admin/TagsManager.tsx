@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { createTagAction, deleteTagAction, updateTagAction } from "@/app/admin/actions";
 import { Button } from "@/components/ui/button";
+import { Switch } from "@/components/ui/switch";
 import { slugify } from "@/lib/slug";
 import type { AdminTag } from "@/types/product";
 
@@ -212,17 +213,15 @@ export function TagsManager({ initialTags }: TagsManagerProps) {
                 </label>
 
                 <label className="inline-flex min-h-11 cursor-pointer items-center gap-2 text-sm text-dea-ink">
-                  <input
-                    type="checkbox"
+                  <Switch
                     disabled={isDeleted}
                     checked={draft.active}
-                    onChange={(event) =>
+                    onCheckedChange={(checked) =>
                       setDrafts((prev) => ({
                         ...prev,
-                        [tag.id]: { ...draft, active: event.target.checked },
+                        [tag.id]: { ...draft, active: checked },
                       }))
                     }
-                    className="size-4 accent-dea-blue"
                   />
                   Ativa
                 </label>

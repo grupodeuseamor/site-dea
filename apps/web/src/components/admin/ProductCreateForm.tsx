@@ -8,6 +8,7 @@ import { createProductAction, discardUploadedImagesAction } from "@/app/admin/ac
 import { ImageUploader } from "@/components/admin/ImageUploader";
 import { type DraftSize, SizeMatrixEditor } from "@/components/admin/SizeMatrixEditor";
 import { Button } from "@/components/ui/button";
+import { Switch } from "@/components/ui/switch";
 import type { DraftImage } from "@/lib/admin/image-drafts";
 import { toggleId, toProductPayloadFields, validateProductForm } from "@/lib/admin/product-form";
 import { uploadDraftImages } from "@/lib/admin/uploads";
@@ -173,12 +174,7 @@ export function ProductCreateForm({ tags }: ProductCreateFormProps) {
         </label>
 
         <label className="mt-2 inline-flex min-h-11 cursor-pointer items-center gap-2 self-end text-sm font-semibold text-dea-ink">
-          <input
-            type="checkbox"
-            checked={active}
-            onChange={(event) => setActive(event.target.checked)}
-            className="size-4 accent-dea-blue"
-          />
+          <Switch checked={active} onCheckedChange={setActive} />
           Produto ativo na vitrine
         </label>
       </div>
