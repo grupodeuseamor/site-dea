@@ -90,6 +90,100 @@ function toAdminTag(tag) {
   return { ...tag, active: true, createdAt: TIMESTAMP, updatedAt: TIMESTAMP, deletedAt: null };
 }
 
+function toOrder(overrides = {}) {
+  return {
+    id: "01970000-0000-7000-8000-000000000001",
+    number: 12,
+    status: "AWAITING_VALIDATION",
+    totalCents: 6500,
+    items: [
+      {
+        id: "01970000-0000-7000-8000-000000000002",
+        productSizeId: "01970000-0000-7000-8000-000000000003",
+        productName: "Camiseta do Grupo",
+        size: "M",
+        unitPriceCents: 6500,
+        quantity: 1,
+        imageUrl: null,
+        imageAlt: null,
+      },
+    ],
+    createdAt: TIMESTAMP,
+    paidAt: null,
+    events: [{ toStatus: "AWAITING_VALIDATION", createdAt: TIMESTAMP }],
+    cancellation: null,
+    ...overrides,
+  };
+}
+
+function toAdminOrder(overrides = {}) {
+  return {
+    ...toOrder(overrides),
+    customerName: "Maria Silva",
+    customerPhone: "11912345678",
+    events: [
+      {
+        fromStatus: null,
+        toStatus: "AWAITING_VALIDATION",
+        actorName: "Maria Silva",
+        createdAt: TIMESTAMP,
+      },
+    ],
+  };
+}
+
+const PRODUCT_NAME_BY_SIZE = new Map(
+  PRODUCTS.flatMap((product) => product.sizes.map((size) => [size.id, [product, size]])),
+);
+
+/** Sem estado: cada resposta é montada só com o que veio na requisição. */
+function handleOrderRequest(req, res, pathname) {
+  if (parseCookies(req).dea_access !== VALID_ACCESS_TOKEN) {
+    sendProblem(res, 401, "Unauthorized", "Sessão inválida ou expirada.");
+    return;
+  }
+  if (pathname === "/api/v1/orders" && req.method === "GET") {
+    sendJson(res, 200, {
+      items: [toOrder()],
+      meta: { page: 1, pageSize: 10, total: 1, totalPages: 1 },
+    });
+    return;
+  }
+  readJsonBody(req).then((body) => {
+    if (pathname.endsWith("/cancel")) {
+      sendJson(
+        res,
+        200,
+        toOrder({
+          status: "CANCELLED",
+          cancellation: {
+            by: "CUSTOMER",
+            reason: body.reason,
+            at: TIMESTAMP,
+            refundedAt: null,
+          },
+        }),
+      );
+      return;
+    }
+    const items = body.items.map((line, index) => {
+      const [product, size] = PRODUCT_NAME_BY_SIZE.get(line.productSizeId);
+      return {
+        id: `item-${index}`,
+        productSizeId: line.productSizeId,
+        productName: product.name,
+        size: size.size,
+        unitPriceCents: line.unitPriceCents,
+        quantity: line.quantity,
+        imageUrl: null,
+        imageAlt: null,
+      };
+    });
+    const totalCents = items.reduce((sum, item) => sum + item.unitPriceCents * item.quantity, 0);
+    sendJson(res, 201, toOrder({ items, totalCents }));
+  });
+}
+
 function toAdminProduct(id, body) {
   return {
     id,
@@ -115,7 +209,7 @@ function toAdminProduct(id, body) {
   };
 }
 
-function handleAdminRequest(req, res, pathname) {
+function handleAdminRequest(req, res, pathname, searchParams) {
   const token = parseCookies(req).dea_access;
   if (token === VALID_ACCESS_TOKEN) {
     sendProblem(res, 403, "Forbidden", "Acesso restrito a administradores.");
@@ -133,6 +227,26 @@ function handleAdminRequest(req, res, pathname) {
       sendJson(res, status, product);
     });
 
+  if (pathname === "/api/v1/admin/orders" && req.method === "GET") {
+    const order = toAdminOrder();
+    const search = searchParams.get("search")?.toLowerCase();
+    const number = searchParams.get("number");
+    const status = searchParams.get("status");
+    const matches =
+      (!search || order.customerName.toLowerCase().includes(search)) &&
+      (!number || Number(number) === order.number) &&
+      (!status || status === order.status);
+    const items = matches ? [order] : [];
+    sendJson(res, 200, {
+      items,
+      meta: { page: 1, pageSize: 20, total: items.length, totalPages: items.length },
+    });
+    return;
+  }
+  if (pathname.endsWith("/advance") && req.method === "POST") {
+    sendJson(res, 200, toAdminOrder({ status: "AWAITING_PAYMENT" }));
+    return;
+  }
   if (pathname === "/api/v1/admin/tags" && req.method === "GET") {
     sendJson(res, 200, {
       items: TAGS.map(toAdminTag),
@@ -410,7 +524,12 @@ const server = http.createServer((req, res) => {
   }
 
   if (pathname.startsWith("/api/v1/admin/")) {
-    handleAdminRequest(req, res, pathname);
+    handleAdminRequest(req, res, pathname, searchParams);
+    return;
+  }
+
+  if (pathname === "/api/v1/orders" || pathname.startsWith("/api/v1/orders/")) {
+    handleOrderRequest(req, res, pathname);
     return;
   }
 

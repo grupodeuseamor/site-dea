@@ -13,8 +13,8 @@ Este arquivo define as regras de arquitetura, padrões de código e diretrizes d
   - Produtos, tags e destaque da home vêm da API (`apps/api`, PostgreSQL); a área `/admin` faz o cadastro.
   - Cada produto tem até **5 imagens** (no bucket S3 ou URLs externas).
   - O usuário pode adicionar múltiplos itens ao **carrinho de compras**, com persistência no `localStorage`.
-  - Ao clicar em confirmar o pedido, o sistema gera uma mensagem consolidada com todos os itens e valor total, abrindo o **WhatsApp** de quem atende os pedidos do grupo.
-  - A combinação do pagamento e entrega acontece presencialmente no encontro de quinta-feira.
+  - Confirmar o pedido exige login: a API grava o pedido, reserva o estoque e o site oferece a mensagem pronta para o **WhatsApp** de quem atende os pedidos do grupo.
+  - O pagamento é por PIX, enviado pelo WhatsApp, e a retirada acontece no encontro de quinta-feira.
 - **Stack Tecnológica:**
   - **Monorepo:** npm workspaces (`apps/web` e `apps/api`) com Biome único na raiz
   - **Frontend (`@dea/web`):** Next.js 16+ (App Router com Turbopack sob `apps/web/src/`), React 19, TypeScript 5+ (modo estrito), Tailwind CSS v4 (`apps/web/src/app/globals.css`), shadcn/ui (Radix UI + CVA)
@@ -193,7 +193,7 @@ As variáveis semânticas do shadcn (`--primary`, `--background`...) estão mape
 | `text-destructive` | `dea-heart` |
 | `ring-ring` (foco) | `dea-blue` |
 
-Fora de `ui/`, continue usando as classes `dea-*` normalmente. Primitivas instaladas hoje em `src/components/ui/`: **`button`**, **`select`**, **`sheet`** e **`skeleton`**.
+Fora de `ui/`, continue usando as classes `dea-*` normalmente. Primitivas instaladas hoje em `src/components/ui/`: **`button`**, **`select`**, **`sheet`**, **`skeleton`** e **`tabs`**.
 
 > **Nota de estilo:** o CLI `init` usou o preset `radix-nova` (`components.json` → `"style": "radix-nova"`), que gera componentes com `radix-ui` unificado, pacote `cn` e ícones `lucide-react`.
 

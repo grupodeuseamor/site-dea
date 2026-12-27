@@ -8,6 +8,7 @@ import { AuthModule } from "./auth/auth.module.js";
 import { ProblemDetailsFilter } from "./common/filters/problem-details.filter.js";
 import { type Env, validateEnv } from "./config/env.schema.js";
 import { HealthModule } from "./health/health.module.js";
+import { OrdersModule } from "./orders/orders.module.js";
 import { PrismaModule } from "./prisma/prisma.module.js";
 import { ProductsModule } from "./products/products.module.js";
 import { StorageModule } from "./storage/storage.module.js";
@@ -92,6 +93,7 @@ import { UNMONITORED_PATHS } from "./telemetry/service-info.js";
     TagsModule,
     ProductsModule,
     StoreSettingsModule,
+    OrdersModule,
   ],
   providers: [
     {

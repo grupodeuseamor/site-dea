@@ -13,8 +13,8 @@ O frontend funciona como uma vitrine virtual com carrinho de compras integrado, 
 
 1. **Catálogo:** produtos, tags e destaque da home vêm da API (PostgreSQL), com até 5 imagens por produto.
 2. **Carrinho:** salvo no `localStorage` do navegador.
-3. **Fechamento via WhatsApp:** o pedido vira uma mensagem pronta; entrega e pagamento são combinados no encontro de quinta-feira.
-4. **Conta e administração:** login com Google, perfil e área `/admin` para produtos, tags e destaque.
+3. **Pedido:** com login, a confirmação cria o pedido, reserva o estoque e abre a mensagem no WhatsApp; o pagamento é por PIX e a retirada no encontro de quinta-feira.
+4. **Conta e administração:** login com Google, perfil e área `/admin` para produtos, pedidos, tags e destaque.
 
 ---
 
@@ -72,7 +72,7 @@ Configure `DATABASE_URL` e descomente `OTEL_EXPORTER_OTLP_ENDPOINT=http://localh
 
 | Variável | Obrigatória | Uso |
 | --- | --- | --- |
-| `NEXT_PUBLIC_WHATSAPP_NUMBER` | Recomendada | Número que recebe os pedidos do carrinho, só dígitos (DDI + DDD + número), ex.: `5544999701412`. Sem ela, o carrinho esconde o botão "Confirmar pelo WhatsApp" e mostra um aviso. |
+| `NEXT_PUBLIC_WHATSAPP_NUMBER` | Recomendada | Número que recebe os pedidos do carrinho, só dígitos (DDI + DDD + número), ex.: `5544999701412`. Sem ela, o carrinho esconde o botão "Confirmar pedido" e mostra um aviso. |
 | `API_URL` | Obrigatória em produção | URL versionada da API (ex.: `http://localhost:3001/api/v1`), usada só no servidor. |
 | `NEXT_PUBLIC_API_URL` | Recomendada para login | URL pública da API sem `/api/v1` (ex.: `http://localhost:3001`). Usada pelo navegador para iniciar o login Google e renovar/encerrar a sessão. Sem ela, `/login` mostra aviso de indisponibilidade. |
 

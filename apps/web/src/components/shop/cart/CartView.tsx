@@ -2,13 +2,16 @@
 
 import { Heart } from "lucide-react";
 import Link from "next/link";
+import { useState } from "react";
 import { HandDrawing } from "@/components/decor/HandDrawing";
 import { WashiTape } from "@/components/decor/WashiTape";
 import { useCart } from "@/components/providers/CartProvider";
 import { CartItemRow } from "@/components/shop/cart/CartItemRow";
 import { CartSkeleton } from "@/components/shop/cart/CartSkeleton";
 import { CartSummary } from "@/components/shop/cart/CartSummary";
+import { OrderPlaced } from "@/components/shop/cart/OrderPlaced";
 import { Button } from "@/components/ui/button";
+import type { Order } from "@/types/order";
 
 function CartTitle({ count }: { count?: number }) {
   const suffix =
@@ -37,6 +40,23 @@ function NotebookSheet({ children }: { children: React.ReactNode }) {
 
 export function CartView() {
   const { items, hydrated, totalItems, totalPrice, updateQuantity, removeItem, clear } = useCart();
+  const [placedOrder, setPlacedOrder] = useState<Order | null>(null);
+
+  function handlePlaced(order: Order) {
+    setPlacedOrder(order);
+    clear();
+  }
+
+  if (placedOrder && items.length === 0) {
+    return (
+      <>
+        <CartTitle count={0} />
+        <NotebookSheet>
+          <OrderPlaced order={placedOrder} />
+        </NotebookSheet>
+      </>
+    );
+  }
 
   if (!hydrated) {
     return (
@@ -98,7 +118,12 @@ export function CartView() {
           </NotebookSheet>
         </section>
 
-        <CartSummary items={items} totalItems={totalItems} totalPrice={totalPrice} />
+        <CartSummary
+          items={items}
+          totalItems={totalItems}
+          totalPrice={totalPrice}
+          onPlaced={handlePlaced}
+        />
       </div>
     </>
   );

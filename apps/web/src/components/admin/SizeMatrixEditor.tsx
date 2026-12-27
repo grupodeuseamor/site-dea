@@ -16,6 +16,8 @@ import { PRODUCT_SIZE_TYPES, type ProductSizeType } from "@/types/product";
 export interface DraftSize {
   size: ProductSizeType;
   stockQuantity: number;
+  /** Disponível carregado da API; a API aplica só a diferença. Ausente em tamanho novo. */
+  previousStockQuantity?: number;
   active: boolean;
 }
 
@@ -47,7 +49,7 @@ export function SizeMatrixEditor({ sizes, onChange }: SizeMatrixEditorProps) {
   return (
     <div className="flex flex-col gap-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="text-sm font-semibold text-dea-ink">Tamanhos e estoque *</p>
+        <p className="text-sm font-semibold text-dea-ink">Tamanhos e estoque disponível *</p>
         <Button
           type="button"
           variant="outline"
@@ -96,7 +98,7 @@ export function SizeMatrixEditor({ sizes, onChange }: SizeMatrixEditorProps) {
             </div>
 
             <label className="flex flex-col gap-1 text-xs font-semibold text-dea-muted">
-              Estoque
+              Disponível
               <input
                 type="number"
                 min={0}
@@ -137,8 +139,8 @@ export function SizeMatrixEditor({ sizes, onChange }: SizeMatrixEditorProps) {
         ))}
       </ul>
       <p className="text-xs text-dea-muted">
-        Use &ldquo;Único&rdquo; quando o produto não tiver grade de tamanhos. Todo produto exige ao
-        menos 1 tamanho.
+        O disponível não conta as unidades reservadas em pedidos. Use &ldquo;Único&rdquo; quando o
+        produto não tiver grade de tamanhos. Todo produto exige ao menos 1 tamanho.
       </p>
     </div>
   );

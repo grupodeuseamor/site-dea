@@ -6,17 +6,18 @@ import { withSpan } from "../telemetry/telemetry.js";
 export class StorageReferencesRepository {
   constructor(private readonly prisma: PrismaService) {}
 
-  /** Verifica se a URL ainda é referenciada por algum produto ou pelo destaque da home. */
+  /** Verifica se a URL ainda é referenciada por produto, pedido ou destaque da home. */
   async isUrlReferenced(url: string): Promise<boolean> {
     return withSpan(
       "storage.references.isUrlReferenced",
       { "db.system": "postgresql" },
       async () => {
-        const [productImageCount, storeSettingsCount] = await Promise.all([
+        const counts = await Promise.all([
           this.prisma.productImage.count({ where: { url } }),
           this.prisma.storeSettings.count({ where: { featuredImageUrl: url } }),
+          this.prisma.orderItem.count({ where: { imageUrl: url } }),
         ]);
-        return productImageCount > 0 || storeSettingsCount > 0;
+        return counts.some((count) => count > 0);
       },
     );
   }

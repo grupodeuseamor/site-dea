@@ -57,12 +57,12 @@ export function CartItemRow({ item, onQuantityChange, onRemove }: CartItemRowPro
         </p>
       </div>
       <div className="flex shrink-0 flex-col items-end">
-        {/* Ícone apoiado na pauta; o botão transparente se estende para cima até 44px. */}
+        {/* Ícone centrado no botão de 44px, que desce além da pauta para o desenho ficar sobre ela. */}
         <div className="flex h-8 items-end">
           <Button
             variant="ghost"
             size="icon"
-            className="-mr-2 -mb-1 size-11 items-end pb-1 text-dea-heart"
+            className="-mr-2 -mb-3.5 size-11 text-dea-heart"
             onClick={onRemove}
             aria-label={`Remover ${item.name}${variant}`}
           >

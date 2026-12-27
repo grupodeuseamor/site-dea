@@ -170,7 +170,7 @@ export interface SaveProductPayload {
   priceCents: number;
   active: boolean;
   internalNote?: string | null;
-  sizes: CreateProductSizePayload[];
+  sizes: Array<CreateProductSizePayload & { previousStockQuantity?: number }>;
   images: SaveProductImagePayload[];
   tagIds: string[];
 }

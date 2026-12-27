@@ -14,21 +14,25 @@ export interface OrderLine {
 const money = (cents: number) => formatCentsToBRL(cents).replace(/\u00a0/g, " ");
 
 /** Monta a mensagem de pedido enviada pelo WhatsApp. Função pura: mesma entrada, mesmo texto. */
-export function buildWhatsAppOrderMessage(lines: OrderLine[], totalCents: number): string {
+export function buildWhatsAppOrderMessage(
+  lines: OrderLine[],
+  totalCents: number,
+  orderNumber: number,
+): string {
   const items = lines.map((line) => {
     const showSize = line.size !== undefined && line.size !== "UNICO";
     const name = showSize ? `${line.name} (Tam. ${line.size})` : line.name;
     return `- ${name} (${line.quantity}x) - ${money(line.priceCents * line.quantity)}`;
   });
   return [
-    "Oi! Vim pelo site e gostaria de comprar:",
+    `Oi! Fiz o pedido #${orderNumber} pelo site:`,
     "",
     ...items,
     "",
     "----------",
     "",
     `Minha compra deu ${money(totalCents)}.`,
-    "Podem reservar pra mim?",
+    "Podem confirmar pra mim?",
   ].join("\n");
 }
 

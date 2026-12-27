@@ -1,4 +1,4 @@
-import { BadRequestException, Injectable } from "@nestjs/common";
+import { BadRequestException, ConflictException, Injectable } from "@nestjs/common";
 import { rethrowPrismaAsHttpException } from "../common/prisma/prisma-error.js";
 import type { Prisma, ProductSizeType } from "../generated/prisma/client.js";
 import { PrismaService } from "../prisma/prisma.service.js";
@@ -227,7 +227,12 @@ export class ProductsRepository {
       priceCents: number;
       active: boolean;
       internalNote?: string | null;
-      sizes: Array<{ size: ProductSizeType; stockQuantity: number; active: boolean }>;
+      sizes: Array<{
+        size: ProductSizeType;
+        stockQuantity: number;
+        previousStockQuantity?: number;
+        active: boolean;
+      }>;
       images: Array<
         { kind: "existing"; id: string; alt: string } | { kind: "new"; url: string; alt: string }
       >;
@@ -256,21 +261,39 @@ export class ProductsRepository {
             });
           }
 
-          const existingSizes = await tx.productSize.findMany({ where: { productId: id } });
+          // Ordem por id: a mesma usada na criação de pedidos, para evitar deadlock.
+          const existingSizes = await tx.productSize.findMany({
+            where: { productId: id },
+            orderBy: { id: "asc" },
+          });
           const desiredSizes = new Map(input.sizes.map((item) => [item.size, item]));
           const existingSizesByType = new Map(existingSizes.map((item) => [item.size, item]));
 
           for (const existing of existingSizes) {
             const desired = desiredSizes.get(existing.size);
             if (desired) {
-              await tx.productSize.update({
-                where: { id: existing.id },
+              const { stockQuantity, previousStockQuantity } = desired;
+              const delta =
+                previousStockQuantity === undefined
+                  ? undefined
+                  : stockQuantity - previousStockQuantity;
+              // A condição impede que a diferença deixe o disponível negativo.
+              const updated = await tx.productSize.updateMany({
+                where: {
+                  id: existing.id,
+                  ...(delta !== undefined && delta < 0 ? { stockQuantity: { gte: -delta } } : {}),
+                },
                 data: {
-                  stockQuantity: desired.stockQuantity,
+                  stockQuantity: delta === undefined ? stockQuantity : { increment: delta },
                   active: desired.active,
                   deletedAt: null,
                 },
               });
+              if (updated.count === 0) {
+                throw new ConflictException(
+                  "O estoque mudou enquanto você editava. Recarregue a página e tente novamente.",
+                );
+              }
             } else if (existing.deletedAt === null) {
               await tx.productSize.update({
                 where: { id: existing.id },
@@ -281,8 +304,9 @@ export class ProductsRepository {
 
           for (const desired of input.sizes) {
             if (!existingSizesByType.has(desired.size)) {
+              const { size, stockQuantity, active } = desired;
               await tx.productSize.create({
-                data: { productId: id, ...desired },
+                data: { productId: id, size, stockQuantity, active },
               });
             }
           }

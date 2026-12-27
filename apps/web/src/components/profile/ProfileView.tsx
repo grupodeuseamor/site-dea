@@ -1,15 +1,17 @@
 "use client";
 
-import { Pencil } from "lucide-react";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { LinkedProviders } from "@/components/profile/LinkedProviders";
 import { LogoutButton } from "@/components/profile/LogoutButton";
+import { MyOrders } from "@/components/profile/MyOrders";
 import { ProfileForm } from "@/components/profile/ProfileForm";
 import { ProfileInfo } from "@/components/profile/ProfileInfo";
 import { UserAvatar } from "@/components/profile/UserAvatar";
 import { useAuth } from "@/components/providers/AuthProvider";
 import { Button } from "@/components/ui/button";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { buildLoginPageHref } from "@/lib/auth";
 
 function ProfileSkeleton() {
@@ -26,6 +28,8 @@ function ProfileSkeleton() {
 export function ProfileView() {
   const { user, loading } = useAuth();
   const [editing, setEditing] = useState(false);
+  // A aba fica na URL (`?aba=pedidos`), para o link da confirmação e o recarregar.
+  const tab = useSearchParams().get("aba") === "pedidos" ? "pedidos" : "dados";
 
   if (loading) {
     return <ProfileSkeleton />;
@@ -53,6 +57,10 @@ export function ProfileView() {
     );
   }
 
+  function handleTabChange(value: string) {
+    window.history.replaceState(null, "", value === "pedidos" ? "?aba=pedidos" : "/perfil");
+  }
+
   function handleEdit() {
     setEditing(true);
   }
@@ -67,27 +75,28 @@ export function ProfileView() {
 
   return (
     <div className="flex flex-col gap-5">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-3">
-          <UserAvatar user={user} className="size-12 text-lg" />
-          <h1 className="font-display text-3xl font-black font-soft text-dea-blue">Meu perfil</h1>
-        </div>
-        {!editing && (
-          <Button type="button" variant="outline" size="lg" onClick={handleEdit}>
-            <Pencil aria-hidden="true" />
-            Editar
-          </Button>
-        )}
+      <div className="flex items-center gap-3">
+        <UserAvatar user={user} className="size-12 text-lg" />
+        <h1 className="font-display text-3xl font-black font-soft text-dea-blue">Meu perfil</h1>
       </div>
 
       {editing ? (
         <ProfileForm key={user.id} user={user} onCancel={handleCancel} onSaved={handleSaved} />
       ) : (
-        <>
-          <ProfileInfo user={user} />
-          <LinkedProviders providers={user.providers} />
-          <LogoutButton />
-        </>
+        <Tabs value={tab} onValueChange={handleTabChange}>
+          <TabsList aria-label="Seções do perfil">
+            <TabsTrigger value="dados">Meus dados</TabsTrigger>
+            <TabsTrigger value="pedidos">Meus pedidos</TabsTrigger>
+          </TabsList>
+          <TabsContent value="dados">
+            <ProfileInfo user={user} onEdit={handleEdit} />
+            <LinkedProviders providers={user.providers} />
+            <LogoutButton />
+          </TabsContent>
+          <TabsContent value="pedidos">
+            <MyOrders />
+          </TabsContent>
+        </Tabs>
       )}
     </div>
   );

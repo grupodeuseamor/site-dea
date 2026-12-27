@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowLeft, Package, Star, Tags } from "lucide-react";
+import { ArrowLeft, ClipboardList, Package, Star, Tags } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { cn } from "@/lib/utils";
@@ -11,6 +11,12 @@ const NAV_ITEMS = [
     label: "Produtos",
     icon: Package,
     match: (p: string) => p === "/admin" || p.startsWith("/admin/produtos"),
+  },
+  {
+    href: "/admin/pedidos",
+    label: "Pedidos",
+    icon: ClipboardList,
+    match: (p: string) => p.startsWith("/admin/pedidos"),
   },
   {
     href: "/admin/tags",

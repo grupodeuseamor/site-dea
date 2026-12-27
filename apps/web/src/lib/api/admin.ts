@@ -1,6 +1,7 @@
 import { connection } from "next/server";
 import { type ApiRequestOptions, type ApiResult, buildQueryString } from "@/lib/api/client";
 import { authorizedRequest, requireAdmin } from "@/lib/api/session";
+import type { AdminOrder, OrderStatus } from "@/types/order";
 import type {
   AdminProduct,
   AdminStoreSettings,
@@ -72,6 +73,22 @@ export async function listAdminTags(
 export async function getAdminStoreSettings(): Promise<ApiResult<AdminStoreSettings>> {
   await connection();
   return adminRequest<AdminStoreSettings>("/admin/store-settings", {
+    method: "GET",
+    cache: "no-store",
+  });
+}
+
+export async function listAdminOrders(
+  params: { page?: number; status?: OrderStatus; search?: string; number?: number } = {},
+): Promise<ApiResult<PaginatedResponse<AdminOrder>>> {
+  await connection();
+  const query = buildQueryString({
+    page: params.page,
+    status: params.status,
+    search: params.search,
+    number: params.number,
+  });
+  return adminRequest<PaginatedResponse<AdminOrder>>(`/admin/orders${query}`, {
     method: "GET",
     cache: "no-store",
   });

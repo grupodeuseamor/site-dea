@@ -32,13 +32,25 @@ const priceCentsSchema = z.number().int().min(0);
 const internalNoteSchema = z.string().trim().max(4000).nullable().optional();
 const imageAltSchema = z.string().trim().min(2).max(240);
 
-const productSizesSchema = z
-  .array(createProductSizeSchema)
-  .min(1, "Todo produto deve ter ao menos um tamanho (use UNICO quando não houver grade).")
-  .refine(
-    (sizes) => new Set(sizes.map((item) => item.size)).size === sizes.length,
-    "Lista de tamanhos não pode conter valores duplicados.",
-  );
+/**
+ * No salvamento, `previousStockQuantity` é o disponível que o formulário carregou:
+ * a API aplica só a diferença, preservando reservas feitas enquanto a tela estava aberta.
+ */
+export const saveProductSizeSchema = createProductSizeSchema
+  .extend({ previousStockQuantity: z.number().int().min(0).optional() })
+  .strict();
+
+function sizeListSchema<T extends z.ZodType<{ size: string }>>(itemSchema: T) {
+  return z
+    .array(itemSchema)
+    .min(1, "Todo produto deve ter ao menos um tamanho (use UNICO quando não houver grade).")
+    .refine(
+      (sizes) => new Set(sizes.map((item) => item.size)).size === sizes.length,
+      "Lista de tamanhos não pode conter valores duplicados.",
+    );
+}
+
+const productSizesSchema = sizeListSchema(createProductSizeSchema);
 
 const tagIdsSchema = z.array(uuidSchema).refine((ids) => new Set(ids).size === ids.length, {
   message: "Lista de tags não pode conter IDs duplicados.",
@@ -101,7 +113,7 @@ export const saveProductSchema = z
     priceCents: priceCentsSchema,
     active: z.boolean(),
     internalNote: internalNoteSchema,
-    sizes: productSizesSchema,
+    sizes: sizeListSchema(saveProductSizeSchema),
     images: z
       .array(saveProductImageSchema)
       .max(MAX_PRODUCT_IMAGES, `Um produto pode ter no máximo ${MAX_PRODUCT_IMAGES} imagens.`)

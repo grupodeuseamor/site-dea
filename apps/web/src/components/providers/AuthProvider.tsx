@@ -1,6 +1,7 @@
 "use client";
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
+import { authFetch, refreshSession } from "@/lib/api/browser";
 import {
   type AuthUser,
   getPublicApiBaseUrl,
@@ -52,23 +53,6 @@ async function fetchMe(baseUrl: string): Promise<MeResult> {
   }
 }
 
-let refreshInFlight: Promise<unknown> | null = null;
-
-function refreshSession(baseUrl: string): Promise<unknown> {
-  if (!refreshInFlight) {
-    refreshInFlight = fetch(`${baseUrl}/api/v1/auth/refresh`, {
-      method: "POST",
-      credentials: "include",
-    })
-      .then((response) => response.ok)
-      .catch(() => false)
-      .finally(() => {
-        refreshInFlight = null;
-      });
-  }
-  return refreshInFlight;
-}
-
 async function loadSession(baseUrl: string | null): Promise<AuthUser | null> {
   if (!baseUrl) {
     return null;
@@ -83,7 +67,7 @@ async function loadSession(baseUrl: string | null): Promise<AuthUser | null> {
   }
 
   const refreshed = await refreshSession(baseUrl);
-  if (refreshed !== true) {
+  if (!refreshed) {
     return null;
   }
 
@@ -147,22 +131,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         };
       }
 
-      const send = () =>
-        fetch(`${baseUrl}/api/v1/auth/me`, {
-          method: "PATCH",
-          credentials: "include",
-          headers: { "content-type": "application/json" },
-          body: JSON.stringify(input),
-        });
-
       try {
-        let response = await send();
-        if (response.status === 401) {
-          const refreshed = await refreshSession(baseUrl);
-          if (refreshed === true) {
-            response = await send();
-          }
-        }
+        const response = await authFetch("/auth/me", { method: "PATCH", body: input });
 
         if (response.status === 401) {
           setUser(null);

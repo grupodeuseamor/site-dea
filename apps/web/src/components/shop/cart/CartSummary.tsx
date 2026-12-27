@@ -1,21 +1,21 @@
 import Link from "next/link";
 import { Pin } from "@/components/decor/Pin";
-import { WhatsAppIcon } from "@/components/icons/WhatsAppIcon";
+import { CheckoutActions } from "@/components/shop/cart/CheckoutActions";
 import { Button } from "@/components/ui/button";
 import { formatCentsToBRL } from "@/lib/formatters";
-import { buildWhatsAppOrderMessage, buildWhatsAppUrl } from "@/lib/whatsapp";
 import type { CartItem } from "@/types/cart";
+import type { Order } from "@/types/order";
 
 interface CartSummaryProps {
   items: CartItem[];
   totalItems: number;
   /** Total em centavos. */
   totalPrice: number;
+  onPlaced: (order: Order) => void;
 }
 
-/** Post-it com o resumo do pedido e a confirmação pelo WhatsApp. */
-export function CartSummary({ items, totalItems, totalPrice }: CartSummaryProps) {
-  const whatsappUrl = buildWhatsAppUrl(buildWhatsAppOrderMessage(items, totalPrice));
+/** Post-it com o resumo e a confirmação do pedido. */
+export function CartSummary({ items, totalItems, totalPrice, onPlaced }: CartSummaryProps) {
   return (
     <aside aria-labelledby="resumo-titulo" className="relative min-w-0 lg:sticky lg:top-28">
       <div className="relative rotate-1 bg-dea-postit p-5 pt-8 text-dea-text shadow-paper">
@@ -36,20 +36,7 @@ export function CartSummary({ items, totalItems, totalPrice }: CartSummaryProps)
           </div>
         </dl>
         <div className="mt-5 flex flex-col gap-2">
-          {whatsappUrl ? (
-            <Button asChild size="lg" className="bg-dea-good text-dea-cream hover:bg-dea-good/90">
-              <a href={whatsappUrl} target="_blank" rel="noopener noreferrer">
-                <WhatsAppIcon />
-                Confirmar pelo WhatsApp
-                <span className="sr-only"> (abre em nova aba)</span>
-              </a>
-            </Button>
-          ) : (
-            <p role="note" className="rounded-md bg-dea-cream p-3 text-base text-dea-muted">
-              O pedido pelo WhatsApp está indisponível no momento. Fale com a gente no encontro de
-              quinta-feira.
-            </p>
-          )}
+          <CheckoutActions items={items} onPlaced={onPlaced} />
           <Button asChild variant="outline" size="lg">
             <Link href="/#produtos">Continuar comprando</Link>
           </Button>

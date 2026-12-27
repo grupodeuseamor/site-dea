@@ -74,7 +74,7 @@ test.describe("tela de perfil", () => {
 
     await enterEditMode(page);
     await expect(page.getByLabel("Nome")).toHaveValue("Maria Silva");
-    await expect(page.getByLabel("Telefone (opcional)")).toHaveValue("(11) 91234-5678");
+    await expect(page.getByLabel("Telefone")).toHaveValue("(11) 91234-5678");
     await expect(page.getByLabel("CEP")).toHaveValue("01001-000");
     await expect(page.getByLabel("Logradouro")).toHaveValue("Praça da Sé");
     await expect(page.getByLabel("Número")).toHaveValue("100");
@@ -112,8 +112,8 @@ test.describe("tela de perfil", () => {
     await enterEditMode(page);
 
     await page.getByLabel("Nome").fill("Maria Souza");
-    await page.getByLabel("Telefone (opcional)").fill("11987654321");
-    await expect(page.getByLabel("Telefone (opcional)")).toHaveValue("(11) 98765-4321");
+    await page.getByLabel("Telefone").fill("11987654321");
+    await expect(page.getByLabel("Telefone")).toHaveValue("(11) 98765-4321");
     await page.getByLabel("CEP").fill("20040002");
     await expect(page.getByLabel("CEP")).toHaveValue("20040-002");
     await page.getByLabel("Logradouro").fill("Avenida Rio Branco");
@@ -165,7 +165,7 @@ test.describe("tela de perfil", () => {
     await openProfile(page, context);
     await enterEditMode(page);
 
-    await page.getByLabel("Telefone (opcional)").fill("");
+    await page.getByLabel("Telefone").fill("");
     await page.getByLabel("CEP").fill("");
     await expect(page.getByLabel("CEP")).toHaveValue("");
     // Apagar o CEP não limpa nem bloqueia os demais campos de endereço.
@@ -390,7 +390,7 @@ test.describe("tela de perfil", () => {
     });
 
     await page.getByLabel("Nome").fill("M");
-    await page.getByLabel("Telefone (opcional)").fill("123");
+    await page.getByLabel("Telefone").fill("123");
     await page.getByLabel("CEP").fill("123");
     await page.getByRole("button", { name: "Salvar alterações", exact: true }).click();
 

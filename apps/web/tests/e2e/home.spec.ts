@@ -314,12 +314,10 @@ test.describe("detalhes do produto e carrinho alinhados ao backend", () => {
       page.getByRole("link", { name: "Continuar comprando", exact: true }),
     ).toHaveAttribute("href", "/#produtos");
 
-    const whatsappHref = await page
-      .getByRole("link", { name: /Confirmar pelo WhatsApp/ })
-      .getAttribute("href");
-    expect(whatsappHref).toBeTruthy();
-    expect(decodeURIComponent(whatsappHref ?? "")).not.toContain("UNICO");
-    expect(decodeURIComponent(whatsappHref ?? "")).toContain("Terço de Madeira Azul (4x)");
+    await expect(page.getByRole("link", { name: "Entrar para confirmar" })).toHaveAttribute(
+      "href",
+      "/login?returnTo=%2Fcarrinho",
+    );
   });
 
   test("produto com grade respeita tamanho esgotado, estoque por tamanho e galeria", async ({

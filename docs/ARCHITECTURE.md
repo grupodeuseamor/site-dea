@@ -8,13 +8,13 @@ Vitrine com carrinho do **Grupo de Jovens Deus é Amor**. Pagamento e entrega s�
 Navegador ──► apps/web (Next.js 16) ──► apps/api (NestJS 12) ──► PostgreSQL
     │                                          │
     ├─ carrinho no localStorage                └──► bucket S3 (imagens)
-    └─ pedido pelo WhatsApp
+    └─ aviso do pedido pelo WhatsApp
 ```
 
 - **Catálogo, tags e destaque da home:** vêm da API (`/api/v1/products`, `/tags`, `/store-settings`). O web lê no servidor, com `'use cache'` e invalidação por tag (`apps/web/src/lib/api/catalog.ts`).
 - **Login:** Google OAuth feito pela API, com sessão em cookies HttpOnly (access e refresh token).
 - **Área administrativa (`/admin`):** restrita a usuários `ADMIN`. Escreve por Server Actions (`apps/web/src/app/admin/actions.ts`), que chamam a API com o cookie da sessão.
-- **Carrinho:** somente no navegador (`localStorage`, chave `@dea:cart`). Não há pedidos no banco.
+- **Carrinho:** somente no navegador (`localStorage`, chave `@dea:cart`). Vira pedido no banco quando o cliente confirma.
 
 ## 2. Catálogo
 
@@ -30,11 +30,19 @@ Navegador ──► apps/web (Next.js 16) ──► apps/api (NestJS 12) ──�
 - URLs externas também são aceitas. Para usar `next/image` com um novo domínio, inclua-o em `images.remotePatterns` no `next.config.ts`.
 - Imagens sem referência são apagadas do bucket pelo `MediaCleanupService`.
 
-## 4. Pedido pelo WhatsApp
+## 4. Pedidos
 
-`apps/web/src/lib/whatsapp.ts` concentra o texto (`buildWhatsAppOrderMessage`) e o link (`buildWhatsAppUrl`). Os componentes não concatenam URL nem mensagem. Sem `NEXT_PUBLIC_WHATSAPP_NUMBER`, o botão fica escondido.
+- Confirmar exige login e telefone. `POST /api/v1/orders` confere preço e estoque e reserva as quantidades em uma única transação.
+- **Reserva:** é a própria baixa de `product_sizes.stock_quantity`, que representa o disponível para venda. Só volta com o cancelamento.
+- **Status:** aguardando validação → aguardando pagamento → pagamento confirmado → preparando → aguardando retirada → entregue e finalizado. Avança um passo por vez.
+- **Cancelamento:** o cliente cancela antes do pagamento; o admin, até a entrega (se já houve pagamento, informa o estorno). Sempre com justificativa.
+- O admin salva o produto enviando o disponível que carregou (`previousStockQuantity`); a API aplica só a diferença.
 
-## 5. Onde está cada coisa
+## 5. WhatsApp
+
+`apps/web/src/lib/whatsapp.ts` concentra o texto (`buildWhatsAppOrderMessage`) e o link (`buildWhatsAppUrl`). Os componentes não concatenam URL nem mensagem. Sem `NEXT_PUBLIC_WHATSAPP_NUMBER`, a confirmação do pedido fica indisponível.
+
+## 6. Onde está cada coisa
 
 - Componentes da loja: [ESTRUTURA-COMPONENTES.md](ESTRUTURA-COMPONENTES.md)
 - Regras da API: [`apps/api/AGENTS.md`](../apps/api/AGENTS.md)

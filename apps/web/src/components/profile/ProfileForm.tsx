@@ -253,9 +253,7 @@ export function ProfileForm({ user, onCancel, onSaved }: ProfileFormProps) {
       >
         Editar dados pessoais
       </h2>
-      <p className="mt-1 text-sm text-dea-muted">
-        Nome, telefone e endereço usados para contato e entrega dos pedidos.
-      </p>
+      <p className="mt-1 text-sm text-dea-muted">Nome, telefone e endereço usados para contato.</p>
 
       <div className="mt-5 grid gap-4 sm:grid-cols-2">
         <Field id="perfil-nome" label="Nome">
@@ -271,7 +269,7 @@ export function ProfileForm({ user, onCancel, onSaved }: ProfileFormProps) {
           />
         </Field>
 
-        <Field id="perfil-telefone" label="Telefone (opcional)">
+        <Field id="perfil-telefone" label="Telefone">
           <input
             id="perfil-telefone"
             name="phone"

@@ -3,6 +3,7 @@
 import { revalidateTag } from "next/cache";
 import type { ApiRequestOptions, ApiResult } from "@/lib/api/client";
 import { authorizedRequest } from "@/lib/api/session";
+import type { AdminOrder, OrderStatus } from "@/types/order";
 import type {
   AdminProduct,
   AdminStoreSettings,
@@ -90,4 +91,22 @@ export async function updateStoreSettingsAction(
   payload: UpdateStoreSettingsPayload,
 ): Promise<ApiResult<AdminStoreSettings>> {
   return mutate("/admin/store-settings", { method: "PUT", body: payload }, ["store-settings"]);
+}
+
+function orderPath(id: string): string {
+  return `/admin/orders/${encodeURIComponent(id)}`;
+}
+
+export async function advanceOrderAction(
+  id: string,
+  expectedStatus: OrderStatus,
+): Promise<ApiResult<AdminOrder>> {
+  return mutate(`${orderPath(id)}/advance`, { method: "POST", body: { expectedStatus } }, []);
+}
+
+export async function cancelOrderAction(
+  id: string,
+  payload: { expectedStatus: OrderStatus; reason: string; refundedAt?: string },
+): Promise<ApiResult<AdminOrder>> {
+  return mutate(`${orderPath(id)}/cancel`, { method: "POST", body: payload }, PRODUCT_CACHE);
 }

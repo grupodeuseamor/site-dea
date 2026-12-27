@@ -65,4 +65,26 @@ test.describe("cadastro e edição de produto", () => {
     await page.reload();
     await expect(price).toHaveValue("49,90");
   });
+
+  test("filtro de produtos aplica sozinho e limpa pelo ícone", async ({ page, context }) => {
+    await signIn(context, ADMIN_ACCESS_TOKEN);
+    await page.goto("/admin");
+    const clear = page.getByRole("button", { name: "Limpar filtros" });
+    await expect(page.getByRole("button", { name: "Filtrar" })).toHaveCount(0);
+    await expect(clear).toHaveCount(0);
+
+    await page.getByLabel("Buscar").fill("terço");
+    await page.getByLabel("Buscar").press("Enter");
+    await expect(page).toHaveURL(/search=/);
+    await page.getByLabel("Status").click();
+    await page.getByRole("option", { name: "Inativos" }).click();
+    await expect(page).toHaveURL(/active=false/);
+    await page.getByLabel("Incluir removidos").check();
+    await expect(page).toHaveURL(/includeDeleted=true/);
+
+    await clear.click();
+    await expect(page).toHaveURL(/\/admin$/);
+    await expect(page.getByLabel("Buscar")).toHaveValue("");
+    await expect(page.getByLabel("Incluir removidos")).not.toBeChecked();
+  });
 });

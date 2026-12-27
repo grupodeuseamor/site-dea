@@ -37,6 +37,7 @@ function toDraftSizes(sizes: AdminProductSize[]): DraftSize[] {
     .map((item) => ({
       size: item.size,
       stockQuantity: item.stockQuantity,
+      previousStockQuantity: item.stockQuantity,
       active: item.active,
     }));
 }
