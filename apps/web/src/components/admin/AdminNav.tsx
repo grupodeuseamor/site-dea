@@ -1,17 +1,11 @@
 "use client";
 
-import { ArrowLeft, ClipboardList, Package, Star, Tags } from "lucide-react";
+import { ClipboardList, Package, Star, Tags } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { cn } from "@/lib/utils";
 
 const NAV_ITEMS = [
-  {
-    href: "/admin",
-    label: "Produtos",
-    icon: Package,
-    match: (p: string) => p === "/admin" || p.startsWith("/admin/produtos"),
-  },
   {
     href: "/admin/pedidos",
     label: "Pedidos",
@@ -19,10 +13,10 @@ const NAV_ITEMS = [
     match: (p: string) => p.startsWith("/admin/pedidos"),
   },
   {
-    href: "/admin/tags",
-    label: "Tags",
-    icon: Tags,
-    match: (p: string) => p.startsWith("/admin/tags"),
+    href: "/admin",
+    label: "Produtos",
+    icon: Package,
+    match: (p: string) => p === "/admin" || p.startsWith("/admin/produtos"),
   },
   {
     href: "/admin/destaque",
@@ -30,46 +24,45 @@ const NAV_ITEMS = [
     icon: Star,
     match: (p: string) => p.startsWith("/admin/destaque"),
   },
+  {
+    href: "/admin/tags",
+    label: "Tags",
+    icon: Tags,
+    match: (p: string) => p.startsWith("/admin/tags"),
+  },
 ];
 
 export function AdminNav() {
   const pathname = usePathname();
 
   return (
-    <div className="flex flex-col gap-3 border-b border-dea-line pb-4 sm:flex-row sm:items-center sm:justify-between">
-      <div className="flex flex-wrap items-center gap-2">
-        <span className="font-display text-2xl font-black font-soft text-dea-blue">Admin</span>
-      </div>
+    <div className="flex flex-col gap-1">
+      <p className="-rotate-1 self-start font-hand text-xl text-dea-heart">Painel admin</p>
 
-      <nav aria-label="Navegação administrativa" className="flex flex-wrap items-center gap-2">
-        {NAV_ITEMS.map((item) => {
-          const active = item.match(pathname);
-          const Icon = item.icon;
-          return (
-            <Link
-              key={item.href}
-              href={item.href}
-              aria-current={active ? "page" : undefined}
-              className={cn(
-                "inline-flex min-h-11 items-center gap-1.5 rounded-full border px-4 text-sm font-semibold outline-none transition-colors focus-visible:ring-3 focus-visible:ring-dea-blue/50",
-                active
-                  ? "border-dea-blue bg-dea-blue text-dea-cream"
-                  : "border-transparent bg-dea-sand text-dea-blue hover:border-dea-blue",
-              )}
-            >
-              <Icon className="size-4" aria-hidden="true" />
-              {item.label}
-            </Link>
-          );
-        })}
-
-        <Link
-          href="/"
-          className="inline-flex min-h-11 items-center gap-1 rounded-lg px-3 text-sm font-semibold text-dea-muted outline-none hover:text-dea-blue focus-visible:ring-3 focus-visible:ring-dea-blue/50"
-        >
-          <ArrowLeft className="size-4" aria-hidden="true" />
-          Ver loja
-        </Link>
+      <nav aria-label="Navegação administrativa" className="border-b-2 border-dea-blue">
+        <ul className="grid grid-cols-4 items-end gap-1 sm:flex sm:px-3">
+          {NAV_ITEMS.map((item) => {
+            const active = item.match(pathname);
+            const Icon = item.icon;
+            return (
+              <li key={item.href}>
+                <Link
+                  href={item.href}
+                  aria-current={active ? "page" : undefined}
+                  className={cn(
+                    "flex flex-col items-center justify-center gap-0.5 rounded-t-xl border-x-2 border-t-2 text-xs font-semibold outline-none transition-colors focus-visible:ring-3 focus-visible:ring-dea-blue/50 sm:flex-row sm:gap-2 sm:px-5 sm:text-sm",
+                    active
+                      ? "min-h-14 border-dea-blue bg-dea-blue text-dea-cream sm:min-h-12"
+                      : "min-h-12 border-dea-line bg-dea-sand text-dea-blue hover:border-dea-blue sm:min-h-11",
+                  )}
+                >
+                  <Icon className="size-4" aria-hidden="true" />
+                  {item.label}
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
       </nav>
     </div>
   );

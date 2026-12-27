@@ -17,7 +17,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
 
   return (
     <main className="mx-auto flex max-w-5xl flex-col gap-6 px-3 pt-6 pb-14 sm:px-6 sm:pt-8">
-      <Suspense fallback={<div className="h-14 border-b border-dea-line" />}>
+      <Suspense fallback={<div className="h-20 border-b-2 border-dea-blue" />}>
         <AdminNav />
       </Suspense>
       {children}

@@ -3,7 +3,6 @@ import { Suspense } from "react";
 import { HandDrawing } from "@/components/decor/HandDrawing";
 import { Logo } from "@/components/icons/Logo";
 import { AccountMenu } from "@/components/shop/layout/AccountMenu";
-import { AdminLink } from "@/components/shop/layout/AdminLink";
 import { CartButton } from "@/components/shop/layout/CartButton";
 import { SITE_NAME } from "@/config/site";
 
@@ -29,9 +28,6 @@ export function SiteHeader() {
         </Link>
 
         <div className="flex shrink-0 items-center gap-2">
-          <Suspense fallback={null}>
-            <AdminLink />
-          </Suspense>
           <Suspense fallback={<div className="min-h-11 min-w-16" aria-hidden="true" />}>
             <AccountMenu />
           </Suspense>

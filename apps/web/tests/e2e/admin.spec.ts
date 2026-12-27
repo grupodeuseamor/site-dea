@@ -13,14 +13,15 @@ test.describe("controle de acesso admin", () => {
   test("visitante em /admin é redirecionado para a home", async ({ page }) => {
     await page.goto("/admin");
     await expect(page).toHaveURL("/");
-    await expect(page.getByRole("link", { name: "Área administrativa" })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: /^Minha conta/ })).toHaveCount(0);
   });
 
   test("CUSTOMER não vê o link e é redirecionado de /admin", async ({ page, context }) => {
     await signIn(context, CUSTOMER_ACCESS_TOKEN);
     await page.goto("/");
-    await expect(page.getByRole("link", { name: "Meu perfil" })).toBeVisible();
-    await expect(page.getByRole("link", { name: "Área administrativa" })).toHaveCount(0);
+    await page.getByRole("button", { name: /^Minha conta/ }).click();
+    await expect(page.getByRole("menuitem", { name: "Meus dados" })).toBeVisible();
+    await expect(page.getByRole("menuitem", { name: "Painel admin" })).toHaveCount(0);
 
     for (const path of ADMIN_PATHS) {
       await page.goto(path);
@@ -31,10 +32,13 @@ test.describe("controle de acesso admin", () => {
   test("ADMIN vê o link e permanece em /admin", async ({ page, context }) => {
     await signIn(context, ADMIN_ACCESS_TOKEN);
     await page.goto("/");
-    const adminLink = page.getByRole("link", { name: "Área administrativa" });
-    await expect(adminLink).toHaveAttribute("href", "/admin");
+    await page.getByRole("button", { name: /^Minha conta/ }).click();
+    const adminLink = page.getByRole("menuitem", { name: "Painel admin" });
+    await expect(adminLink).toHaveAttribute("href", "/admin/pedidos");
 
     await adminLink.click();
+    await expect(page).toHaveURL("/admin/pedidos");
+    await page.getByRole("link", { name: "Produtos", exact: true }).click();
     await expect(page).toHaveURL("/admin");
     await expect(page.getByRole("heading", { level: 1, name: "Produtos" })).toBeVisible();
     await expect(page.getByText("Nenhum produto encontrado.")).toBeVisible();

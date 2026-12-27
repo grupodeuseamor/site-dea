@@ -54,9 +54,8 @@ test.describe("login e sessão", () => {
     await expect(page.getByText("Maria", { exact: true })).toBeVisible();
     await expect(page.getByText("Maria Silva", { exact: true })).toHaveCount(0);
     await expect(page.getByRole("button", { name: "Encerrar sessão", exact: true })).toHaveCount(0);
-    const profileLink = page.getByRole("link", { name: "Meu perfil", exact: true });
-    await expect(profileLink).toBeVisible();
-    await profileLink.click();
+    await page.getByRole("button", { name: "Minha conta, Maria" }).click();
+    await page.getByRole("menuitem", { name: "Meus dados" }).click();
     await expect(page).toHaveURL(/\/perfil$/);
 
     const logoutResponse = page.waitForResponse(
@@ -109,6 +108,6 @@ test.describe("login e sessão", () => {
     expect((await refreshResponse).status()).toBe(204);
 
     await expect(page.getByText("Maria", { exact: true })).toBeVisible();
-    await expect(page.getByRole("link", { name: "Meu perfil", exact: true })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Minha conta, Maria" })).toBeVisible();
   });
 });
