@@ -18,6 +18,18 @@ test.describe("lista de interesse", () => {
     await expect(page.getByText(/ainda não marcou interesse/)).toBeVisible();
   });
 
+  test("o menu da conta leva à aba de interesses", async ({ page, context }) => {
+    await signIn(context);
+    await page.goto("/perfil");
+    await page.getByRole("button", { name: /Minha conta/ }).click();
+    await page.getByRole("menuitem", { name: "Meus interesses" }).click();
+    await expect(page).toHaveURL(/aba=interesses/);
+    await expect(page.getByRole("tab", { name: "Interesses" })).toHaveAttribute(
+      "aria-selected",
+      "true",
+    );
+  });
+
   test("admin vê a procura e os contatos ao abrir o tamanho", async ({ page, context }) => {
     await signIn(context, ADMIN_ACCESS_TOKEN);
     await page.goto("/admin/interesses");

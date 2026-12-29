@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronDown, ClipboardList, LogOut, ShieldCheck, User } from "lucide-react";
+import { ChevronDown, ClipboardList, Heart, LogOut, ShieldCheck, User } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { UserAvatar } from "@/components/profile/UserAvatar";
@@ -75,6 +75,12 @@ export function AccountMenu() {
           <Link href="/perfil?aba=pedidos">
             <ClipboardList aria-hidden="true" />
             Meus pedidos
+          </Link>
+        </DropdownMenuItem>
+        <DropdownMenuItem asChild>
+          <Link href="/perfil?aba=interesses">
+            <Heart aria-hidden="true" />
+            Meus interesses
           </Link>
         </DropdownMenuItem>
 
