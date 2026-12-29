@@ -77,6 +77,14 @@ describe.skipIf(!runDbE2e)("Catálogo (e2e com PostgreSQL real)", () => {
       .expect(201);
     tagId = tagRes.body.id;
 
+    const secondTagSlug = `${tagSlug}-b`;
+    const secondTagRes = await request(app.getHttpServer())
+      .post("/api/v1/admin/tags")
+      .set("Cookie", adminCookie)
+      .send({ name: `Tag E2E B ${uniqueSuffix}`, slug: secondTagSlug })
+      .expect(201);
+    const secondTagId: string = secondTagRes.body.id;
+
     // Cria produto com 2 tamanhos e 2 imagens
     const prodRes = await request(app.getHttpServer())
       .post("/api/v1/admin/products")
@@ -95,7 +103,7 @@ describe.skipIf(!runDbE2e)("Catálogo (e2e com PostgreSQL real)", () => {
           { url: imageUrl, alt: "Imagem 1" },
           { url: imageUrl, alt: "Imagem 2" },
         ],
-        tagIds: [tagId],
+        tagIds: [tagId, secondTagId],
       })
       .expect(201);
 
@@ -112,11 +120,11 @@ describe.skipIf(!runDbE2e)("Catálogo (e2e com PostgreSQL real)", () => {
     expect(listRes.body.items[0].internalNote).toBeUndefined();
     expect(listRes.body.items[0].sizes.map((s: { size: string }) => s.size)).toEqual(["P", "G"]);
 
-    // Listas múltiplas (OR dentro da categoria, AND entre categorias) + faixa de preço
+    // Várias tags exigem todas (AND); tamanhos combinam por OR; mais faixa de preço
     const multiRes = await request(app.getHttpServer())
       .get("/api/v1/products")
       .query({
-        tags: `${tagSlug},outra-tag-inexistente`,
+        tags: `${tagSlug},${secondTagSlug}`,
         sizes: "M,P",
         minPriceCents: "4000",
         maxPriceCents: "5000",
@@ -124,6 +132,12 @@ describe.skipIf(!runDbE2e)("Catálogo (e2e com PostgreSQL real)", () => {
       })
       .expect(200);
     expect(multiRes.body.items).toHaveLength(1);
+
+    const missingTagRes = await request(app.getHttpServer())
+      .get("/api/v1/products")
+      .query({ tags: `${tagSlug},outra-tag-inexistente` })
+      .expect(200);
+    expect(missingTagRes.body.items).toHaveLength(0);
 
     const emptySizeRes = await request(app.getHttpServer())
       .get("/api/v1/products")
@@ -213,6 +227,10 @@ describe.skipIf(!runDbE2e)("Catálogo (e2e com PostgreSQL real)", () => {
       .expect(200);
     await request(app.getHttpServer())
       .delete(`/api/v1/admin/tags/${tagId}`)
+      .set("Cookie", adminCookie)
+      .expect(200);
+    await request(app.getHttpServer())
+      .delete(`/api/v1/admin/tags/${secondTagId}`)
       .set("Cookie", adminCookie)
       .expect(200);
 

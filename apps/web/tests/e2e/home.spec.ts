@@ -83,14 +83,15 @@ test.describe("grade e filtros do catálogo", () => {
         clearBox.x + clearBox.width > sidebarBox.x + sidebarBox.width / 2,
     ).toBe(true);
 
+    // Tags combinam por "e": nenhum produto do mock tem as duas.
     await sidebar.getByRole("checkbox", { name: "Devoção", exact: true }).check();
-    await expect(grid.getByRole("listitem")).toHaveCount(2);
+    await expect(grid.getByRole("listitem")).toHaveCount(0);
     await expect
       .poll(() => new URL(page.url()).searchParams.get("tags"))
       .toBe("acessorios,devocao");
 
     await sidebar.getByRole("checkbox", { name: "Único", exact: true }).check();
-    await expect(grid.getByRole("listitem")).toHaveCount(2);
+    await expect(grid.getByRole("listitem")).toHaveCount(0);
 
     await sidebar.getByRole("checkbox", { name: "Acessórios", exact: true }).uncheck();
     await expect.poll(() => new URL(page.url()).searchParams.get("tags")).toBe("devocao");

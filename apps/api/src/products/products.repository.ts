@@ -73,17 +73,12 @@ export class ProductsRepository {
             ],
           }
         : {}),
+      // Várias tags combinam por "e": o produto precisa ter todas.
       ...(params.tagSlugs?.length
         ? {
-            tags: {
-              some: {
-                tag: {
-                  slug: { in: params.tagSlugs },
-                  deletedAt: null,
-                  active: true,
-                },
-              },
-            },
+            AND: params.tagSlugs.map((slug) => ({
+              tags: { some: { tag: { slug, deletedAt: null, active: true } } },
+            })),
           }
         : {}),
       ...(sizeFilter.some || sizeFilter.none ? { sizes: sizeFilter } : {}),

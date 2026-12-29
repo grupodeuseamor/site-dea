@@ -44,15 +44,10 @@ describe("ProductsRepository.findManyPaginated", () => {
     expect(where).toEqual({
       deletedAt: null,
       active: true,
-      tags: {
-        some: {
-          tag: {
-            slug: { in: ["camisetas", "devocao"] },
-            deletedAt: null,
-            active: true,
-          },
-        },
-      },
+      AND: [
+        { tags: { some: { tag: { slug: "camisetas", deletedAt: null, active: true } } } },
+        { tags: { some: { tag: { slug: "devocao", deletedAt: null, active: true } } } },
+      ],
       sizes: {
         some: {
           deletedAt: null,

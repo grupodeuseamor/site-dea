@@ -64,7 +64,7 @@ export interface ListProductsParams {
   page?: number;
   pageSize?: number;
   search?: string;
-  /** Slugs de tags/categorias (combinação por OR dentro do filtro). */
+  /** Slugs de tags/categorias (o produto precisa ter todas: combinação por AND). */
   tags?: string[];
   /** Tamanhos (combinação por OR dentro do filtro). */
   sizes?: ProductSizeType[];

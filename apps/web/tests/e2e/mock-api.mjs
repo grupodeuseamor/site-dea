@@ -511,7 +511,9 @@ function handleListProducts(searchParams, res) {
     );
   }
   if (tagFilters.length > 0) {
-    items = items.filter((product) => product.tags.some((item) => tagFilters.includes(item.slug)));
+    items = items.filter((product) =>
+      tagFilters.every((slug) => product.tags.some((item) => item.slug === slug)),
+    );
   }
   if (sizeFilters.length > 0) {
     items = items.filter((product) =>
