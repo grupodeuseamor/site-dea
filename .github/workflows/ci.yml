@@ -1,10 +1,10 @@
 name: CI
 
-# Quando rodar: em todo Pull Request e em todo push na main
+# Quando rodar: em todo Pull Request e em todo push na main e na development
 on:
   pull_request:
   push:
-    branches: [main]
+    branches: [main, development]
 
 # Se alguém mandar outro push no mesmo PR, cancela a execução antiga
 concurrency:
